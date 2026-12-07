@@ -1,0 +1,59 @@
+[project]
+name = "nailong-student"
+version = "0.1.0"
+description = "奶國奶龍大學 · Python 工程（FastAPI + MySQL，对接 login / teacher / grades 页面）"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Student" }]
+
+# 运行期依赖（与 requirements.txt 保持一致）
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-dotenv>=1.0",
+    "sqlalchemy[asyncio]>=2.0",
+    "aiomysql>=0.2",
+    "pymysql>=1.1",
+    "cryptography>=42",
+    "passlib[bcrypt]>=1.7.4",
+    "bcrypt>=4.0,<4.1",
+    "PyJWT>=2.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "httpx>=0.27",
+    "ruff>=0.5",
+    "black>=24.4",
+]
+
+[project.scripts]
+# 骨架阶段先占位：等 run.py 写好后再启用
+# nailong = "run:main"
+
+[tool.setuptools]
+# 顶层包（对齐 FastApi1，无 app/ 层）
+packages = ["config", "models", "schemas", "crud", "routers", "utils", "db"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# E501 行宽交给 formatter；B008 是 FastAPI 的惯例写法（Depends 就放在参数默认值里）
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]

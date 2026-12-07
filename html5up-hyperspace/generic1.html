@@ -1,0 +1,187 @@
+<!DOCTYPE HTML>
+<!--
+	Hyperspace by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+-->
+<html>
+	<head>
+		<title>奶鼠导师 - 奶国大学</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+		<style>
+			/* 奶 鼠 导 师 collage */
+			.meng-gallery {
+				display: grid;
+				grid-template-columns: 1.2fr 1fr 1fr;
+				grid-template-rows: 1fr 1fr;
+				gap: 14px;
+				height: 560px;
+				margin: 2.5rem 0;
+			}
+
+			.meng-gallery figure {
+				margin: 0;
+				border-radius: 16px;
+				overflow: hidden;
+				box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+				position: relative;
+			}
+
+			.meng-gallery img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				display: block;
+			}
+
+			.mg-main {
+				grid-row: 1 / 3;
+			}
+
+			.mg-tile img {
+				object-position: 50% 40%;
+			}
+
+			.mg-card {
+				grid-column: 2 / 4;
+				border-radius: 16px;
+				background: linear-gradient(135deg, #3f7f6a, #2b5a4c);
+				box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				padding: 1.6rem 2rem;
+				color: #ffffff;
+			}
+
+			.mg-card h3 {
+				margin: 0 0 0.6rem;
+				font-size: 1.3rem;
+			}
+
+			.mg-card p {
+				margin: 0;
+				font-size: 0.95rem;
+				line-height: 1.7;
+				opacity: 0.92;
+			}
+
+			@media (max-width: 736px) {
+				.meng-gallery {
+					grid-template-columns: 1fr;
+					grid-template-rows: none;
+					height: auto;
+				}
+
+				.mg-main {
+					grid-row: auto;
+				}
+
+				.mg-card {
+					grid-column: auto;
+				}
+
+				.meng-gallery figure {
+					height: 260px;
+				}
+			}
+			/* 导师页互相切换按钮：整体放大一号，字和胶囊一起变大 */
+			.mentor-switch {
+				flex-wrap: wrap;
+				row-gap: 1rem;
+				margin-bottom: 2.25rem;
+			}
+
+			.mentor-switch .button {
+				font-size: 0.8em;
+				padding: 0 2.5em;
+			}
+
+			@media screen and (max-width: 736px) {
+				.mentor-switch .button {
+					font-size: 0.72em;
+					padding: 0 1.6em;
+				}
+			}
+			/* 顶部导航已移除：#header + #wrapper 兄弟选择器失效，
+			   这里把 .inner 的水平居中补回来，否则内容会贴左变形 */
+			#wrapper > .wrapper > .inner,
+			#wrapper + #footer > .inner {
+				margin: 0 auto;
+			}
+
+			/* 没有导航条之后，顶部留白重新分配，避免标题贴着屏幕顶端 */
+			#wrapper > .wrapper > .inner {
+				padding-top: 6em;
+			}
+
+			@media screen and (max-width: 1680px) {
+				#wrapper > .wrapper > .inner {
+					padding-top: 5em;
+				}
+			}
+
+			@media screen and (max-width: 736px) {
+				#wrapper > .wrapper > .inner {
+					padding-top: 4em;
+				}
+			}
+		</style>
+	</head>
+	<body class="is-preload">
+
+		<!-- Wrapper -->
+			<div id="wrapper">
+
+				<!-- Main -->
+					<section id="main" class="wrapper">
+						<div class="inner">
+							<h1 class="major">奶 鼠 导 师</h1>
+							<ul class="actions mentor-switch">
+								<li><a href="generic.html" class="button">奶 萌 导 师</a></li>
+								<li><a href="generic1.html" class="button primary">奶 鼠 导 师</a></li>
+								<li><a href="generic2.html" class="button">奶 蛋 导 师</a></li>
+								<li><a href="index.html" class="button" id="back-link">返 回 学 生 页</a></li>
+							</ul>
+							<div class="meng-gallery">
+								<figure class="mg-main"><img src="../next/奶鼠jpgs/7582a6aaae9b067824bc572af5b8a399.jpg" alt="奶鼠导师·夕阳吉他" /></figure>
+								<figure class="mg-tile"><img src="../next/奶鼠jpgs/de60639c80ef6316c6b8d080b5350576.jpg" alt="奶鼠导师·雨天电话亭" /></figure>
+								<figure class="mg-tile"><img src="../next/奶鼠jpgs/5513b0485a3819a6cec3ec7d72c219da.jpg" alt="奶鼠导师·草地雏菊" /></figure>
+								<div class="mg-card">
+									<h3>奶 鼠</h3>
+									<p>传播与音乐学系双聘教授<br />「有话要当面说；说不出口，就打电话。」</p>
+								</div>
+							</div>
+							<p>奶鼠导师，奶国大学传播与音乐学系双聘教授，主讲《电话亭社会学导论》《田野吉他：从三个和弦开始》《雏菊观察与注意力训练》等课程。ta 上课从不大声说话——据说坐在最后一排也能听清每一个字，因为「安静本身就是一种扩音器」。</p>
+							<p>教学风格：慢。一道题可以陪你想一整个下午，中途带你去草地认花、去天台弹琴；期末评语永远手写，最长的一篇写了六页。答疑地点：下雨天的电话亭（ta 说雨声是最好的白噪音），或黄昏时亮着灯的那间阳台琴房。</p>
+						</div>
+					</section>
+
+			</div>
+
+		<!-- Footer -->
+			<footer id="footer" class="wrapper alt">
+				<div class="inner">
+					<ul class="menu">
+						<li>&copy; Untitled. All rights reserved.</li><li>Design: <a href="http://html5up.net">HTML5 UP</a></li>
+					</ul>
+				</div>
+			</footer>
+
+		<!-- Scripts -->
+			<script src="assets/js/jquery.min.js"></script>
+			<script src="assets/js/jquery.scrollex.min.js"></script>
+			<script src="assets/js/jquery.scrolly.min.js"></script>
+			<script src="assets/js/browser.min.js"></script>
+			<script src="assets/js/breakpoints.min.js"></script>
+			<script src="assets/js/util.js"></script>
+			<script src="assets/js/main.js"></script>
+
+		<!-- 返回按钮：跟着来路走（首页进来回首页，学生页进来回学生页） -->
+		<script src="../shared/back-link.js"></script>
+
+	</body>
+</html>

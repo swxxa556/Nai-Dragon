@@ -1,0 +1,18 @@
+# 运行期依赖 —— 与 pyproject.toml 的 [project].dependencies 保持一致
+# 安装：.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+pydantic-settings>=2.3
+python-dotenv>=1.0
+
+# MySQL：应用用异步驱动 + ORM，脚本用同步驱动直连
+sqlalchemy[asyncio]>=2.0
+aiomysql>=0.2
+pymysql>=1.1
+cryptography>=42
+
+# 鉴权：密码哈希 + JWT（和 FastApi1 一致）
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0,<4.1
+PyJWT>=2.8

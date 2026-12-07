@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Split-Card Scroll Animation</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="importmap">
+    {
+      "imports": {
+        "gsap": "https://esm.sh/gsap@3.12.5",
+        "gsap/ScrollTrigger": "https://esm.sh/gsap@3.12.5/ScrollTrigger",
+        "lenis": "https://esm.sh/lenis@1.1.13"
+      }
+    }
+    </script>
+
+    <!-- 入场动画叠加层：盖在原页面上播放，不改原站的内容和滚动逻辑。 -->
+    <style>
+        .preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            /* 底色保证完全不透明（盖住底下的页面），
+               再叠一层径向渐变做出中间微亮、四周压暗的景深 */
+            background-color: var(--bg);
+            background-image: radial-gradient(
+                115% 78% at 50% 45%,
+                rgba(255, 255, 255, 0.055),
+                transparent 44%,
+                rgba(0, 0, 0, 0.5) 100%
+            );
+            color: var(--fg);
+            /* 入场期间拦住点击，避免误触底下的链接 */
+            pointer-events: auto;
+            will-change: opacity;
+        }
+
+        /* ---- 背景竖线：把画面分成四栏，撑起空旷区 ---- */
+        .preloader-grid {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0.055) 1px,
+                transparent 1px
+            );
+            background-size: 25% 100%;
+        }
+
+        /* ---- 细边框 + 四角角标 ---- */
+        .preloader-frame {
+            position: absolute;
+            inset: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+
+        .preloader-frame .corner {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            border: 1px solid rgba(255, 255, 255, 0.42);
+        }
+
+        .preloader-frame .corner.tl { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .preloader-frame .corner.tr { top: -1px; right: -1px; border-left: none; border-bottom: none; }
+        .preloader-frame .corner.bl { bottom: -1px; left: -1px; border-right: none; border-top: none; }
+        .preloader-frame .corner.br { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+        /* ---- 左侧竖排署名（沿用原站 site-sign 的写法）---- */
+        .preloader-sign {
+            position: absolute;
+            left: 2.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            writing-mode: vertical-rl;
+            font-size: 0.72rem;
+            letter-spacing: 0.42em;
+            color: rgba(255, 255, 255, 0.4);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        /* ---- 顶部：品牌大字 + 右上小注，下方一条细线分区 ---- */
+        .preloader-header {
+            position: absolute;
+            top: 1.6rem;
+            left: 2rem;
+            right: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 2rem;
+            padding-bottom: 1.3rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .preloader-tag {
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.34em;
+            text-indent: 0.34em;
+            color: rgba(255, 255, 255, 0.5);
+            white-space: nowrap;
+            padding-top: 0.55rem;
+        }
+
+        .preloader-header h2 {
+            font-size: clamp(1.9rem, 7vw, 6rem);
+            font-weight: 500;
+            line-height: 1.04;
+            letter-spacing: 0.16em;
+            text-indent: 0.16em;
+            white-space: nowrap;
+        }
+
+        /* ---- 中部：轮播小图 + 轮播大字，整体居中，撑满中间留白 ---- */
+        .preloader-mid {
+            position: absolute;
+            top: 47%;
+            left: 2rem;
+            right: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.46em;
+            font-size: clamp(2.6rem, 11vw, 9rem);
+            transform: translateY(-50%);
+        }
+
+        .preloader-mid h2 {
+            font-size: 1em;
+            font-weight: 500;
+            line-height: 1;
+            letter-spacing: 0.14em;
+            text-indent: 0.14em;
+            white-space: nowrap;
+        }
+
+        /* 轮播词：用原站 outro 的奶龙黄 */
+        .preloader-word {
+            color: #ffd75e;
+        }
+
+        /* 遮罩：文字从这里滑出 */
+        .preloader-mask {
+            display: inline-block;
+            overflow: hidden;
+            vertical-align: bottom;
+            padding-bottom: 0.06em;
+        }
+
+        .preloader-mask > span {
+            display: inline-block;
+            will-change: transform;
+        }
+
+        /* 轮播小图：入场时是小图（从左边缘滑过来）。
+           尺寸用 em（= .preloader-mid 的字号），随字体一起缩放 */
+        .preloader-img {
+            position: relative;
+            flex: 0 0 auto;
+            width: 2.3em;
+            height: 1.3em;
+            overflow: hidden;
+            /* 细边框 + 一点冷调阴影，让缩略图像个"展品"而不是贴图 */
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+            will-change: transform;
+        }
+
+        .preloader-img img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0;
+        }
+
+        /* ---- 底部：进度条 + 左小字 + 右大计数器 ---- */
+        .preloader-footer {
+            position: absolute;
+            left: 2rem;
+            right: 2rem;
+            bottom: 1.6rem;
+        }
+
+        /* 一条贯穿底部的细进度条，随计数一起走 */
+        .preloader-bar {
+            position: relative;
+            height: 1px;
+            margin-bottom: 1.5rem;
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+        }
+
+        .preloader-bar span {
+            position: absolute;
+            inset: 0;
+            transform-origin: 0 50%;
+            transform: scaleX(0);
+            background: #ffd75e;
+        }
+
+        .preloader-footer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 2rem;
+        }
+
+        .preloader-counter h3 {
+            font-size: clamp(2.2rem, 8.4vw, 7.5rem);
+            font-weight: 500;
+            line-height: 0.86;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+            text-align: right;
+        }
+
+        .preloader-copy p {
+            font-size: clamp(0.68rem, 1.05vw, 0.9rem);
+            font-weight: 500;
+            letter-spacing: 0.34em;
+            text-indent: 0.34em;
+        }
+
+        /* ---------- 跳过按钮（右下角，计数器上方）----------
+           位置是实测调出来的，不能随便放：
+             左上角 → 被品牌字「奶 國 奶 龍 大 學」压住
+             右上角 → 被 .preloader-header 里的「EST. 2026」压住
+                      （header 是 left/right 2rem + space-between，
+                        那个小字被推到最右端，正好在这）
+             左下角 → 被 .preloader-copy「奶 皇 校 长 亲 授」压住
+             右下角 → 被大号计数器「030」压住
+
+           所以放在**右下角、计数器上方**：底边留出 8.5rem
+           （计数器字号最大到 7.5rem，加上 footer 的 1.6rem 底距，
+            8.5rem 能稳稳落在它上面）。这是唯一不打架的空位。 */
+        .preloader-skip {
+            position: absolute;
+            right: 2rem;
+            bottom: 8.5rem;
+            z-index: 3;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5em;
+            padding: 0.62em 1.15em;
+            /* 重置按钮默认样式 */
+            appearance: none;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            color: rgba(255, 255, 255, 0.72);
+            font: inherit;
+            font-size: clamp(0.66rem, 1vw, 0.82rem);
+            font-weight: 500;
+            letter-spacing: 0.22em;
+            text-indent: 0.22em;
+            cursor: pointer;
+            /* 只过渡颜色/边框/背景，不过渡 opacity ——
+               避免和 GSAP 控制父层透明度时互相打架 */
+            transition: color 0.25s ease, border-color 0.25s ease,
+                        background-color 0.25s ease;
+        }
+
+        .preloader-skip:hover,
+        .preloader-skip:focus-visible {
+            color: #ffd75e;
+            border-color: rgba(255, 215, 94, 0.65);
+            background-color: rgba(255, 215, 94, 0.08);
+            outline: none;
+        }
+
+        /* 键盘导航时给个清楚的焦点框 */
+        .preloader-skip:focus-visible {
+            box-shadow: 0 0 0 2px rgba(255, 215, 94, 0.35);
+        }
+
+        /* 右侧那个小箭头，悬停时轻微右移，暗示「往前走」 */
+        .preloader-skip .skip-arrow {
+            display: inline-block;
+            transition: transform 0.25s ease;
+        }
+
+        .preloader-skip:hover .skip-arrow,
+        .preloader-skip:focus-visible .skip-arrow {
+            transform: translateX(3px);
+        }
+
+        /* 入场动画播完、入场层淡出时，跳过按钮也跟着淡出 ——
+           否则它会突兀地留在屏幕上（父层的 opacity 动画管不到它的
+           固定定位，所以这里显式给它一个淡出）。 */
+        .preloader.is-closing .preloader-skip {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        /* 入场期间把主页面元素压住（!important 压过原站脚本写的内联 opacity），
+           交接后再逐个缓缓浮现 */
+        body.is-preloading .site-header h2,
+        body.is-preloading .site-sign,
+        body.is-preloading .hero-video,
+        body.is-preloading .scroll-hint {
+            opacity: 0 !important;
+        }
+
+        /* 入场期间只拦输入，不改 overflow ——
+           避免滚动条时有时无造成宽度跳变（那会让转场后出现右侧黑边） */
+        .preloader-blocked {
+            overflow: hidden;
+        }
+
+        /* ---------- 视频转场层 ----------
+           计数器走满 100 后，这层盖在全屏上播放「小黄人幽灵」转场视频；
+           播到尾声时与首屏（黑金玉玺画面）做交叉淡化，衔接不突兀。
+           底层用黑色，和预加载层的底色一致，淡入时像"灯亮起来"。 */
+        .reveal-video {
+            position: fixed;
+            inset: 0;
+            z-index: 210;              /* 盖在 .preloader(200) 之上 */
+            background-color: #000;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;      /* 只负责播，不拦任何交互 */
+            overflow: hidden;
+            will-change: opacity;
+        }
+
+        .reveal-video video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;         /* 全屏铺满，比例接近 16:9，裁切极少 */
+            display: block;
+        }
+
+        @media (max-width: 999px) {
+            .preloader-header h2,
+            .preloader-mid {
+                font-size: clamp(1.3rem, 8.6vw, 2.6rem);
+            }
+
+            .preloader-mid {
+                top: 44%;
+                gap: 0.3em;
+            }
+
+            .preloader-img {
+                width: 2em;
+                height: 1.14em;
+            }
+
+            .preloader-counter h3 {
+                font-size: clamp(1.8rem, 11vw, 3.4rem);
+            }
+
+            /* 窄屏收掉竖排署名与背景竖线，避免拥挤 */
+            .preloader-sign,
+            .preloader-grid {
+                display: none;
+            }
+
+            .preloader-tag {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .preloader { display: none; }
+            .reveal-video { display: none; }
+        }
+    </style>
+</head>
+<body class="is-preloading">
+    <!-- ===== 入场动画叠层（纯叠加） ===== -->
+    <div class="preloader" id="preloader" aria-hidden="true">
+        <!-- 背景纵横线与四角角标：纯装饰，把空旷处填满 -->
+        <div class="preloader-grid"></div>
+        <div class="preloader-frame">
+            <span class="corner tl"></span>
+            <span class="corner tr"></span>
+            <span class="corner bl"></span>
+            <span class="corner br"></span>
+        </div>
+
+        <!-- 左侧竖排署名 -->
+        <div class="preloader-sign">奶 國 奶 龍 大 學 校 長 —— 奶 皇</div>
+
+        <!-- 跳过按钮：点击立刻结束入场动画。
+             用 <button> 不用 <a>：它不跳转地址，还能用键盘操作（Tab + Enter）。
+             点击逻辑写在文件末尾的普通脚本里，不依赖 GSAP，断网也能用。 -->
+        <button type="button" class="preloader-skip" id="preloader-skip"
+                aria-label="跳过入场动画">
+            跳 过
+            <span class="skip-arrow" aria-hidden="true">&rsaquo;</span>
+        </button>
+
+        <div class="preloader-header">
+            <h2 class="preloader-brand">奶 國 奶 龍 大 學</h2>
+            <div class="preloader-tag">EST. 2026</div>
+        </div>
+
+        <div class="preloader-mid">
+            <span class="preloader-img">
+                <img src="奶萌jpgs/0a037d3dfdd1bd8c5eb3f55ad0c71380.jpg" alt="" />
+                <img src="奶萌jpgs/63d3cd199ced2addbfc119d0282b3a5b.jpg" alt="" />
+                <img src="奶萌jpgs/8dc6bcf8e9d6f9f35d59b3d805b8e491.jpg" alt="" />
+                <img src="奶萌jpgs/93d431c1f7d5e7dff7ead02f92c7c8da.jpg" alt="" />
+                <img src="奶蛋jpgs/2c99cd75bb397a3836dab6972bb97bc2.jpg" alt="" />
+                <img src="奶蛋jpgs/4946ec063f5d28550419e9337d43ec1e.jpg" alt="" />
+                <img src="奶蛋jpgs/697cf2023bacbbfb304e7412bfab6a02.jpg" alt="" />
+                <img src="奶蛋jpgs/dec0e76ee5027758340433e608154626.jpg" alt="" />
+                <img src="奶鼠jpgs/5513b0485a3819a6cec3ec7d72c219da.jpg" alt="" />
+                <img src="奶鼠jpgs/7582a6aaae9b067824bc572af5b8a399.jpg" alt="" />
+                <img src="奶鼠jpgs/de60639c80ef6316c6b8d080b5350576.jpg" alt="" />
+            </span>
+            <h2><span class="preloader-mask"><span class="preloader-word">奶 萌</span></span></h2>
+        </div>
+
+        <div class="preloader-footer">
+            <div class="preloader-bar"><span></span></div>
+            <div class="preloader-footer-row">
+                <div class="preloader-copy"><p>奶 皇 校 长 亲 授</p></div>
+                <div class="preloader-counter"><h3>000</h3></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 视频转场层：计数满 100 后播放「小黄人幽灵」转场视频，
+         尾帧与首屏交叉淡化，衔接丝滑。muted+playsinline 保证能自动播放。 ===== -->
+    <div class="reveal-video" id="reveal-video" aria-hidden="true">
+        <video src="media/nailong_reveal.mp4"
+               poster="media/nailong_reveal_poster.jpg"
+               muted playsinline preload="auto" disablepictureinpicture></video>
+    </div>
+
+    <header class="site-header">
+        <h2>奶 國 奶 龍 大 學</h2>
+    </header>
+
+    <section class="intro hero">
+        <div class="hero-video">
+            <video src="media/Topaz_20260926_021133_seamless_loop.mp4" poster="media/preview.jpg" autoplay muted loop playsinline preload="metadata"></video>
+        </div>
+        <div class="hero-veil"></div>
+        <div class="site-sign">奶國奶龍大學校長——奶 皇</div>
+        <div class="scroll-hint"><span></span></div>
+    </section>
+
+    <section class="sticky">
+        <div class="sticky-header">
+            <h1>选 择 你 的 导 师</h1>
+        </div>
+
+        <div class="card-container">
+            <div class="card" id="card-1">
+                <div class="card-front">
+                    <img src="imgs/cut_left.png" alt="Card 1 front" />
+                </div>
+                <div class="card-back">
+                    <a class="card-link" href="../html5up-hyperspace/generic.html" aria-label="Visual Design Language">
+                        <img src="imgs/奶萌透明.png" alt="奶萌" />
+                    </a>
+                </div>
+            </div>
+
+            <div class="card" id="card-2">
+                <div class="card-front">
+                    <img src="imgs/cut_front.png" alt="Card 2 front" />
+                </div>
+                <div class="card-back">
+                    <a class="card-link" href="../html5up-hyperspace/generic1.html" aria-label="Thoughtful Systems">
+                        <img src="imgs/奶鼠透明.png" alt="奶鼠" />
+                    </a>
+                </div>
+            </div>
+
+            <div class="card" id="card-3">
+                <div class="card-front">
+                    <img src="imgs/cut_right.png" alt="Card 3 front" />
+                </div>
+                <div class="card-back">
+                    <a class="card-link" href="../html5up-hyperspace/generic2.html" aria-label="Interactive Web Experiences">
+                        <img src="imgs/奶蛋透明.png" alt="奶蛋" />
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="outro">
+        <!-- 结尾大字即登录入口：悬停放大并染成奶龙黄 -->
+        <a class="outro-link" href="../login/login.html" aria-label="进入学生登录页">
+            <h1>全 网 呼 叫 奶 家 人
+                <br>
+                <br>
+                Join Nai Long
+            </h1>
+        </a>
+    </section>
+
+    <script type="module" src="script.js"></script>
+
+    <!-- ===== 入场动画结束后的处理 =====
+         默认停在当前页不跳转；想播完自动去别处，把下面的 JUMP_TARGET 填上地址即可。 -->
+    <script>
+    (function () {
+        // ---------- 配置 ----------
+        // JUMP_TARGET 留空 = 动画播完停在当前页；想跳转就填地址，例如 '../login/login.html'
+        var JUMP_TARGET = '';
+
+        // 跳转前在主页面停留多久（毫秒）。仅当 JUMP_TARGET 填了才有效。
+        var DWELL_MS = 800;
+
+        // 兜底超时：动画约 8 秒跑完；超时还没动静（多半是外网 GSAP 拉不到），就由下面接管摘掉入场层
+        var RESCUE_MS = 9000;
+
+        var jumped = false;
+
+        // ?pre=3.2 会定格动画，这时当然不该跳
+        var params = new URLSearchParams(window.location.search);
+        var NO_JUMP = params.has('pre') || params.has('nojump');
+
+        window.__nailongJump = function () {
+            if (jumped) return;
+            if (NO_JUMP) return;
+            if (!JUMP_TARGET) return;     // 没配目标 → 停在原地
+            jumped = true;
+            window.setTimeout(function () {
+                window.location.href = JUMP_TARGET;
+            }, DWELL_MS);
+        };
+
+        /* 跳过按钮：点一下立刻结束入场动画。故意写在普通脚本里（不碰 GSAP），外网断了模块没执行时按钮照样能用来逃出去；
+           动画正常跑就调 window.__nailongSkip() 平滑收尾，没跑起来就直接摘掉入场层。 */
+        function skipNow() {
+            if (typeof window.__nailongSkip === 'function') {
+                window.__nailongSkip();
+                return;
+            }
+
+            // --- 降级路径：没有 GSAP，直接摘掉入场层 ---
+            // 标记已跳，避免兜底定时器稍后又动一次 DOM
+            window.__nailongPreloaderStarted = true;
+
+            var pre = document.getElementById('preloader');
+            if (pre) {
+                pre.classList.add('is-closing');
+                // 给淡出一个短过渡的机会；即便浏览器不支持也照样移除
+                window.setTimeout(function () {
+                    if (pre.parentNode) pre.remove();
+                }, 220);
+            }
+
+            // 视频转场层也一并摘掉（降级路径下不该卡在视频上）
+            var rv = document.getElementById('reveal-video');
+            if (rv) {
+                var rvVideo = rv.querySelector('video');
+                if (rvVideo) { try { rvVideo.pause(); } catch (e) {} }
+                rv.style.opacity = '0';
+                rv.style.visibility = 'hidden';
+            }
+
+            document.body.classList.remove('is-preloading');
+            document.body.style.overflow = '';
+
+            // 降级时主内容可能是被内联 opacity:0 压着的，这里兜一手
+            ['site-header', 'site-sign', 'scroll-hint'].forEach(function (cls) {
+                var el = document.querySelector('.' + cls);
+                if (el) el.style.opacity = '';
+            });
+            var hero = document.querySelector('.hero-video');
+            if (hero) hero.style.opacity = '';
+
+            // 降级路径也保留「跳到目标页」的语义（如果配了的话）
+            window.__nailongJump();
+        }
+
+        var skipBtn = document.getElementById('preloader-skip');
+        if (skipBtn) {
+            skipBtn.addEventListener('click', function (event) {
+                event.preventDefault();
+                // 点过就禁用，避免连点重复触发收尾动画
+                skipBtn.disabled = true;
+                skipNow();
+            });
+        }
+
+        // 顺手给键盘用户一个快捷方式：Esc 也跳过。
+        // 只在入场层还在时生效，不影响页面正常使用。
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape') return;
+            if (!document.getElementById('preloader')) return;
+            if (skipBtn) skipBtn.disabled = true;
+            skipNow();
+        });
+
+        /* 兜底救场：GSAP 在外网 esm.sh 上，拉不到时模块脚本整个不执行，入场层会一直盖着页面（黑屏）；
+           这段不依赖外网、一定会跑，超时就摘掉入场层、恢复滚动，让页面显示出来。 */
+        window.setTimeout(function () {
+            if (window.__nailongPreloaderStarted) {
+                return;      // 动画正常跑起来了，交给模块自己收尾
+            }
+            var pre = document.getElementById('preloader');
+            if (pre && pre.parentNode) pre.remove();
+
+            // 视频转场层也一并摘掉
+            var rv = document.getElementById('reveal-video');
+            if (rv) {
+                var rvVideo = rv.querySelector('video');
+                if (rvVideo) { try { rvVideo.pause(); } catch (e) {} }
+                rv.style.opacity = '0';
+                rv.style.visibility = 'hidden';
+            }
+
+            document.body.classList.remove('is-preloading');
+            document.body.style.overflow = '';
+        }, RESCUE_MS);
+    })();
+    </script>
+
+    <!-- ===== 入场动画（纯叠加：只操作 .preloader 内部，不碰原站元素） ===== -->
+    <script type="module">
+        import gsap from 'gsap';
+
+        const ROTATING_WORDS = ['Nai Long', 'Nai Dragon'];
+        const preloader = document.getElementById('preloader');
+        // 视频转场层（与 preloader 同级，位于其上层）
+        const revealLayer = document.getElementById('reveal-video');
+        const revealVideo = revealLayer ? revealLayer.querySelector('video') : null;
+        const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+        // 告诉兜底脚本「动画已经开始」，不必接管
+        window.__nailongPreloaderStarted = true;
+
+        if (preloader) {
+            const counterEl = preloader.querySelector('.preloader-counter h3');
+            const wordEl = preloader.querySelector('.preloader-word');
+            const brandEl = preloader.querySelector('.preloader-brand');
+            const imageFrame = preloader.querySelector('.preloader-img');
+            const images = Array.from(preloader.querySelectorAll('.preloader-img img'));
+            const barEl = preloader.querySelector('.preloader-bar span');
+            const gridEl = preloader.querySelector('.preloader-grid');
+            const frameEl = preloader.querySelector('.preloader-frame');
+            const signEl = preloader.querySelector('.preloader-sign');
+            const tagEl = preloader.querySelector('.preloader-tag');
+            const fadeTargets = [
+                preloader.querySelector('.preloader-header'),
+                preloader.querySelector('.preloader-mid h2'),
+                preloader.querySelector('.preloader-copy'),
+                preloader.querySelector('.preloader-counter'),
+            ];
+
+            const counter = { progress: 0 };
+            const wordCycle = { progress: 0 };
+            const imageCycle = { progress: 0 };
+
+            let activeWord = 0;
+            let activeImage = 0;
+            let tl = null;
+
+            function renderCounter() {
+                counterEl.textContent = String(Math.round(counter.progress)).padStart(3, '0');
+                // 进度条与计数同源，保证完全同步
+                if (barEl) barEl.style.transform = `scaleX(${counter.progress / 100})`;
+            }
+
+            function renderWord() {
+                const index = Math.round(wordCycle.progress);
+                if (index === activeWord) return;
+                activeWord = index;
+                wordEl.textContent = ROTATING_WORDS[index] ?? ROTATING_WORDS[0];
+            }
+
+            function renderImage() {
+                const index = Math.round(imageCycle.progress) % images.length;
+                if (index === activeImage) return;
+                activeImage = index;
+                images.forEach((img, i) => {
+                    img.style.opacity = i === index ? 1 : 0;
+                });
+            }
+
+            /* ---------- 入场期间锁滚动：只拦输入，不动 overflow ---------- */
+            const PREVENT_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar'];
+            const stopEvent = (e) => e.preventDefault();
+            const stopKeys = (e) => {
+                if (PREVENT_KEYS.includes(e.key)) e.preventDefault();
+            };
+
+            function lockInput() {
+                window.addEventListener('wheel', stopEvent, { passive: false });
+                window.addEventListener('touchmove', stopEvent, { passive: false });
+                window.addEventListener('keydown', stopKeys, { passive: false });
+            }
+
+            function unlockInput() {
+                window.removeEventListener('wheel', stopEvent);
+                window.removeEventListener('touchmove', stopEvent);
+                window.removeEventListener('keydown', stopKeys);
+            }
+
+            function lockLenis() {
+                const lenis = window._lenis;
+                if (lenis && typeof lenis.stop === 'function') lenis.stop();
+            }
+
+            /* ---------- 主页面元素：交接后缓慢浮现 ---------- */
+            // 主内容浮现：用 gsap.from 重放一遍（from 只设起点，终点回到元素自身样式，不写死内联值，
+            // 就不会和原站 script.js 留下的内联 opacity 残留打架）
+            const PAGE_REVEAL = [
+                { sel: '.hero-video', from: { opacity: 0, scale: 1.12 }, dur: 2.0, delay: 0.00 },
+                { sel: '.site-header h2', from: { opacity: 0, y: -26 }, dur: 1.6, delay: 0.10 },
+                { sel: '.site-sign', from: { opacity: 0, x: -20 }, dur: 1.6, delay: 0.35 },
+                { sel: '.scroll-hint', from: { opacity: 0 }, dur: 1.4, delay: 0.60 },
+            ];
+
+            function revealPage() {
+                PAGE_REVEAL.forEach(({ sel, from, dur, delay }) => {
+                    const el = document.querySelector(sel);
+                    if (!el) return;
+
+                    // 先清掉原站动画可能留下的内联残留，再重放
+                    gsap.killTweensOf(el);
+                    el.style.removeProperty('opacity');
+                    el.style.removeProperty('transform');
+
+                    gsap.from(el, {
+                        ...from,
+                        duration: dur,
+                        delay,
+                        ease: 'power2.out',
+                        clearProps: 'opacity,transform',
+                    });
+                });
+            }
+
+            function releasePage() {
+                unlockInput();
+                document.body.classList.remove('is-preloading');
+
+                const lenis = window._lenis;
+                if (lenis && typeof lenis.start === 'function') lenis.start();
+
+                // 视口宽度在整个入场过程中没变过，这里再刷一次只为保险
+                const st = window._st;
+                if (st && typeof st.refresh === 'function') st.refresh();
+
+                // 移除入场层，让首屏露出来
+                if (preloader.parentNode) preloader.remove();
+
+                // 主页面文字与画面缓慢浮现
+                revealPage();
+
+                // 动画播完后的处理：调文件末尾普通脚本里的跳转函数，没配 JUMP_TARGET 就停在当前页
+                if (typeof window.__nailongJump === 'function') {
+                    window.__nailongJump();
+                }
+            }
+
+            /* ==================== 视频转场 ====================
+               计数满 100 → 淡入 .reveal-video 播视频 → 播到尾声与首屏交叉淡化。
+               状态位防止 ended / timeupdate / 定时器 / 跳过 重复触发。 */
+            let revealStarted = false;   // 视频层已启动（或已降级处理）
+            let revealDone = false;      // 已进入收尾，避免二次触发
+
+            // 把首屏准备好并推到「全可见」，作为视频淡出后露出的底
+            function preparePageForReveal() {
+                revealDone = true;
+                unlockInput();
+                document.body.classList.remove('is-preloading');
+
+                const lenis = window._lenis;
+                if (lenis && typeof lenis.start === 'function') lenis.start();
+
+                const st = window._st;
+                if (st && typeof st.refresh === 'function') st.refresh();
+
+                if (preloader && preloader.parentNode) preloader.remove();
+
+                // 首屏画面：确保可见（清掉可能残留的内联 opacity:0），再做一次极轻的"落定"缩放
+                const hero = document.querySelector('.hero-video');
+                if (hero) {
+                    gsap.killTweensOf(hero);
+                    hero.style.removeProperty('opacity');
+                    gsap.fromTo(hero,
+                        { scale: 1.08 },
+                        { scale: 1, duration: 1.8, ease: 'power2.out', clearProps: 'transform' });
+                }
+                // 顶部标题 / 左侧署名 / 滚动提示：柔和浮现（终点都是完全不透明 + 原位）
+                [
+                    ['.site-header h2', { y: -18 }],
+                    ['.site-sign', { x: -16 }],
+                    ['.scroll-hint', {}],
+                ].forEach(function (pair) {
+                    const el = document.querySelector(pair[0]);
+                    if (!el) return;
+                    gsap.killTweensOf(el);
+                    el.style.removeProperty('opacity');
+                    gsap.fromTo(el, Object.assign({ opacity: 0 }, pair[1]),
+                        { opacity: 1, x: 0, y: 0, duration: 1.1, ease: 'power2.out',
+                          clearProps: 'opacity,transform' });
+                });
+            }
+
+            // 视频尾帧 → 首屏：交叉淡化（两画面同时在，平滑溶解，不硬切）
+            function crossfadeToHero() {
+                if (revealDone) return;
+
+                preparePageForReveal();
+
+                gsap.to(revealLayer, {
+                    opacity: 0,
+                    duration: 1.0,
+                    ease: 'power2.inOut',
+                    onComplete: function () {
+                        if (revealVideo) { try { revealVideo.pause(); } catch (e) {} }
+                        revealLayer.style.visibility = 'hidden';
+                        if (typeof window.__nailongJump === 'function') window.__nailongJump();
+                    },
+                });
+            }
+
+            // 视频播到「结束前 0.8 秒」就开始交叉，让尾帧和首屏叠着溶掉
+            function scheduleCrossfade() {
+                if (!revealVideo) { crossfadeToHero(); return; }
+                const dur = revealVideo.duration;
+                if (!isFinite(dur) || dur <= 0) {
+                    // 元数据还没好，等它
+                    revealVideo.addEventListener('loadedmetadata', scheduleCrossfade, { once: true });
+                    return;
+                }
+                const startAt = Math.max(0, dur - 0.8);
+
+                function onTime() {
+                    if (revealDone) return;
+                    if (revealVideo.currentTime >= startAt) {
+                        revealVideo.removeEventListener('timeupdate', onTime);
+                        crossfadeToHero();
+                    }
+                }
+                revealVideo.addEventListener('timeupdate', onTime);
+
+                // 兜底：万一 timeupdate 不触发，到点也收尾
+                window.setTimeout(function () {
+                    if (!revealDone) crossfadeToHero();
+                }, Math.max(0, (startAt + 1.2) * 1000));
+            }
+
+            // 启动视频转场：淡入视频层 + 从头播放
+            function startRevealVideo() {
+                if (revealStarted) return;
+                revealStarted = true;
+
+                // 降级：没有视频层 / 用户要求减少动效 → 直接落到页面
+                if (!revealLayer || !revealVideo || reduceMotion) {
+                    preparePageForReveal();
+                    if (typeof window.__nailongJump === 'function') window.__nailongJump();
+                    return;
+                }
+
+                // 预加载层被视频盖住，顺手淡出（稍后 preparePageForReveal 会真正移除它）
+                gsap.to(preloader, { opacity: 0, duration: 0.5, ease: 'power2.inOut' });
+
+                // 视频层淡入：从黑（预加载底色）亮起到视频首帧（白色影棚），像"灯亮"
+                revealLayer.style.visibility = 'visible';
+                gsap.to(revealLayer, { opacity: 1, duration: 0.55, ease: 'power2.inOut' });
+
+                // 结束 / 出错 / 交叉三种路径都收敛到 crossfadeToHero
+                revealVideo.addEventListener('ended', crossfadeToHero, { once: true });
+                revealVideo.addEventListener('error', crossfadeToHero, { once: true });
+
+                try { revealVideo.currentTime = 0; } catch (e) {}
+                // 中间这段视频略加快，整段（含结尾交叉淡化）控制在约 3.5 秒
+                try { revealVideo.playbackRate = 1.3; } catch (e) {}
+                const playPromise = revealVideo.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(function () {
+                        // 自动播放被浏览器拦下（极少）→ 直接进页面，绝不卡在这一层
+                        crossfadeToHero();
+                    });
+                }
+                scheduleCrossfade();
+            }
+
+            /* 跳过入场动画（普通脚本里的按钮调用）：走这里收尾平滑（时间线停住、淡出、主内容正常浮现），直接 remove 很生硬；
+               注册到 window 上：外网断了模块没执行时，普通脚本会自动走降级路径摘掉入场层，按钮永远有效。 */
+            let skipping = false;
+
+            window.__nailongSkip = function () {
+                if (skipping) return;
+                skipping = true;
+                revealDone = true;   // 掐断视频那条链，避免它与跳过抢着收尾
+
+                // 1) 停掉正在跑的时间线，避免它继续改 DOM（尤其是后面
+                //    那个 onComplete: releasePage 会再跑一次收尾）
+                if (tl) tl.kill();
+
+                // 2) 视频层若已在播，先暂停
+                if (revealVideo) { try { revealVideo.pause(); } catch (e) {} }
+
+                // 3) 预加载层 + 视频层一起快速淡出（0.35 秒，比正常收尾快得多，
+                //    因为用户点了跳过就是要「快点」），然后交还页面
+                const layers = [preloader];
+                if (revealLayer) layers.push(revealLayer);
+
+                gsap.to(layers, {
+                    opacity: 0,
+                    duration: 0.35,
+                    ease: 'power2.out',
+                    onComplete: function () {
+                        if (revealLayer) revealLayer.style.visibility = 'hidden';
+                        releasePage();
+                    },
+                });
+            };
+
+            function start() {
+                // ---- 品牌字拆成「遮罩 + 单字」，逐字从下方升起 ----
+                const brandWords = brandEl.textContent.trim().split(/\s+/);
+                brandEl.innerHTML = brandWords
+                    .map((w) => `<span class="preloader-mask"><span>${w}</span></span>`)
+                    .join(' ');
+                const brandSpans = Array.from(brandEl.querySelectorAll('.preloader-mask > span'));
+
+                // ---- 量一次小图的自然位置：它从左边缘滑到这里 ----
+                const frame = imageFrame.getBoundingClientRect();
+
+                gsap.set(imageFrame, { x: -frame.left });
+                gsap.set(brandSpans, { yPercent: 110 });
+                gsap.set('.preloader-word', { x: '-100%' });
+                images.forEach((img, i) => {
+                    img.style.opacity = i === 0 ? 1 : 0;
+                });
+                wordEl.textContent = ROTATING_WORDS[0];
+
+                // 装饰元素先压成透明，等时间线走到再浮现（否则会先闪一下）
+                gsap.set([tagEl, signEl, frameEl, gridEl], { opacity: 0 });
+
+                tl = gsap.timeline({ delay: 0.7 });
+
+                // 0s：品牌字逐个升起（慢一点，给足看清的时间）
+                tl.to(brandSpans, {
+                    yPercent: 0, duration: 1.4, ease: 'power3.out', stagger: 0.13,
+                });
+
+                // 0.2s：装饰元素轻轻浮现（角标、边框、竖线、署名、右上小注）
+                tl.to(tagEl, { opacity: 1, duration: 0.9, ease: 'power2.out' }, 0.2);
+                tl.fromTo(signEl, { opacity: 0, y: 14 }, {
+                    opacity: 1, y: 0, duration: 1.1, ease: 'power2.out',
+                }, 0.35);
+                tl.fromTo(frameEl, { opacity: 0, scale: 1.015 }, {
+                    opacity: 1, scale: 1, duration: 1.2, ease: 'power2.out',
+                    transformOrigin: '50% 50%',
+                }, 0.25);
+                // 背景竖线：稍晚淡入
+                tl.fromTo(gridEl, { opacity: 0 }, { opacity: 1, duration: 1.0 }, 0.5);
+
+                // 1.5s：四条动画同时开始、同时结束 —— 同一条时间线，天然同步
+                const at = 1.5;
+                tl.to(counter, {
+                    progress: 100, duration: 3, ease: 'none', onUpdate: renderCounter,
+                }, at);
+                tl.to(wordCycle, {
+                    progress: ROTATING_WORDS.length - 1, duration: 3, ease: 'none', onUpdate: renderWord,
+                }, at);
+                tl.to(imageCycle, {
+                    progress: images.length * 3 - 1, duration: 3, ease: 'none', onUpdate: renderImage,
+                }, at);
+                // 小图从最左边缘一路滑到中间（这一趟就是它的"移动位置"）
+                tl.to(imageFrame, { x: 0, duration: 3, ease: 'none' }, at);
+
+                // 1.5s：轮播词从遮罩后面滑出（与计数同时起跑，一起跑完）
+                tl.to('.preloader-word', {
+                    x: '0%', duration: 3, ease: 'power2.out',
+                }, at);
+
+                // 计数一结束就收文字，不留空档（装饰元素一起淡出）
+                tl.to([...fadeTargets, tagEl, signEl, gridEl, frameEl, '.preloader-bar'],
+                    { opacity: 0, duration: 0.24 }, '+=0.1');
+
+                // 轮播小图先淡出
+                tl.to(imageFrame, { opacity: 0, duration: 0.4, ease: 'power2.inOut' }, '>-0.05');
+
+                /* ---- 中间视频转场已停用（代码保留，便于以后恢复）----
+                   原：计数停在 100 → tl.call(startRevealVideo) → 播放视频 → 交叉淡化到首屏。
+                   现在：计数满 100 后直接淡出预加载层、交还首屏（原站收尾行为）。 */
+                // tl.call(startRevealVideo);
+                tl.to(preloader, { opacity: 0, duration: 0.6, ease: 'power2.inOut' });
+                tl.call(releasePage);
+
+                // ---- 调试：?pre=3.2 定格在指定秒数 ----
+                const seek = new URLSearchParams(location.search).get('pre');
+                if (seek !== null) {
+                    const t = Number.parseFloat(seek);
+                    if (Number.isFinite(t)) {
+                        tl.pause();
+                        tl.time(t);
+                    }
+                }
+
+                window.__preloaderTl = tl;
+            }
+
+            lockInput();
+            lockLenis();
+            requestAnimationFrame(lockLenis);
+            document.addEventListener('DOMContentLoaded', () => {
+                lockLenis();
+                requestAnimationFrame(lockLenis);
+            });
+
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(start).catch(start);
+            } else {
+                start();
+            }
+
+            // 兜底：GSAP 万一没起来，7 秒后也要把页面交还给用户
+            setTimeout(() => {
+                if (document.getElementById('preloader') && (!tl || tl.progress() === 0)) {
+                    releasePage();
+                }
+            }, 7000);
+        }
+    </script>
+</body>
+</html>

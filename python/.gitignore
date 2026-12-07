@@ -1,0 +1,37 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# ---------- 虚拟环境 ----------
+.venv/
+venv/
+env/
+
+# ---------- 测试 / 缓存 ----------
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------- 本地配置与密钥 ----------
+.env
+.env.*
+!.env.example
+
+# ---------- 数据库副本与临时产物 ----------
+# 注意：真实的 ../database/nailong.db 在工程之外，不受这份规则影响；
+# 这里忽略的只是本工程内复制出来的副本（data/ 下的测试库、备份）。
+*.db
+*.db-journal
+*.db-wal
+*.sqlite3
+backup/
+*.log
+logs/

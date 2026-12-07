@@ -1,0 +1,562 @@
+<!DOCTYPE HTML>
+<!--
+	Hyperspace by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+-->
+<html>
+	<head>
+		<title>学生个人信息 · 奶國奶龍大學</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<!-- 登录守卫：学生和教师都能看 -->
+		<script src="../shared/auth-guard.js"></script>
+		<script>window.NailongAuth.requireRole(['student', 'teacher']);</script>
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+		<style>
+			/* intro 右侧装饰：D 第一版淡剪影 + C 爪印粒子流 */
+			#intro {
+				position: relative;
+				overflow: hidden;
+			}
+
+			#intro .inner {
+				position: relative;
+				z-index: 2;
+			}
+
+			.silhouette {
+				position: absolute;
+				right: -6vw;
+				bottom: -8vh;
+				height: 118vh;
+				z-index: 1;
+				pointer-events: none;
+				opacity: 0.1;
+			}
+
+			.silhouette img {
+				height: 100%;
+				width: auto;
+				display: block;
+				filter: brightness(0) invert(1);
+			}
+
+			.stream {
+				position: absolute;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				left: 0;
+				overflow: hidden;
+				pointer-events: none;
+				z-index: 2;
+			}
+
+			.stream span {
+				position: absolute;
+				right: -60px;
+				color: #ffffff;
+				opacity: 0;
+				filter: grayscale(1) brightness(1.6);
+				animation: drift 10s linear infinite;
+				will-change: transform, opacity;
+			}
+
+			@keyframes drift {
+				0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.9); opacity: 0; }
+				12% { opacity: 0.5; }
+				70% { opacity: 0.28; }
+				100% { transform: translate3d(-52vw, -8vh, 0) rotate(-28deg) scale(1.05); opacity: 0; }
+			}
+
+			.stream .w1 { top: 14%; font-size: 2.2rem; animation-duration: 9s; animation-delay: 0s; }
+			.stream .w2 { top: 30%; font-size: 1.2rem; animation-duration: 11s; animation-delay: 1.4s; }
+			.stream .w3 { top: 46%; font-size: 2.8rem; animation-duration: 8s; animation-delay: 2.6s; }
+			.stream .w4 { top: 60%; font-size: 1.5rem; animation-duration: 10s; animation-delay: 0.8s; }
+			.stream .w5 { top: 74%; font-size: 2rem; animation-duration: 9.5s; animation-delay: 3.8s; }
+			.stream .w6 { top: 22%; font-size: 1rem; animation-duration: 12s; animation-delay: 5s; }
+			.stream .w7 { top: 84%; font-size: 1.3rem; animation-duration: 10.5s; animation-delay: 6.2s; }
+			.stream .w8 { top: 52%; font-size: 1rem; animation-duration: 13s; animation-delay: 7.4s; }
+			.stream .w9 { top: 8%; font-size: 1.4rem; animation-duration: 11.5s; animation-delay: 4.4s; }
+
+			@media (max-width: 989px) {
+				.silhouette,
+				.stream {
+					display: none;
+				}
+			}
+			/* #one 详细信息：把图片栏锁回 25em，恢复「左图右文」分栏
+			   （大尺寸奶龙图会撑开 flex 行，把正文挤到图片上） */
+			#one > section > .image {
+				position: relative;
+				overflow: hidden;
+				flex: 0 0 25em;
+				width: 25em;
+				min-width: 0;
+			}
+
+			#one > section > .image img {
+				position: absolute;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+			}
+
+			@media (max-width: 980px) {
+				#one > section > .image {
+					flex: none;
+					width: 100%;
+					height: 50vh;
+				}
+
+				#one > section > .image img {
+					position: static;
+				}
+			}
+			/* 联系我们：留言表单的纯前端反馈提示 */
+			#three .contact-msg {
+				margin: 0.75rem 0 0;
+				min-height: 1.2em;
+				font-size: 0.78rem;
+				letter-spacing: 0.12em;
+				color: rgba(255, 255, 255, 0.55);
+			}
+
+			#three .contact-msg.ok {
+				color: #ffd75e;
+			}
+			/* 详细信息里的三个入口按钮：比模板默认大一点点，但别抢标题的戏 */
+			#one .actions .button {
+				font-size: 0.72em;
+				padding: 0 3em;
+			}
+
+			/* 详细信息里还没上线的入口：点一下给提示，而不是跳走 */
+			.spotlight-toast {
+				position: fixed;
+				left: 50%;
+				bottom: 2em;
+				transform: translate(-50%, 1em);
+				z-index: 1000;
+				max-width: 80vw;
+				padding: 0.7em 1.3em;
+				border: solid 1px rgba(255, 255, 255, 0.18);
+				border-left: solid 3px #ffd75e;
+				border-radius: 4px;
+				background: #312450;
+				color: #ffffff;
+				font-size: 0.72em;
+				letter-spacing: 0.1em;
+				opacity: 0;
+				pointer-events: none;
+				transition: opacity 0.3s ease, transform 0.3s ease;
+			}
+
+			.spotlight-toast.show {
+				opacity: 1;
+				transform: translate(-50%, 0);
+			}
+			/* 侧边栏里的「B a c k」用 button 而不是 <a>：
+			   模板 main.js 会把 #sidebar 里每个 <a> 的 href 当 jQuery 选择器解析，
+			   文件路径会抛 “unrecognized expression”，并中断它之后的所有初始化。 */
+			#sidebar nav button.nav-go {
+				display: block;
+				width: 100%;
+				height: auto;
+				padding: 1.35em 0;
+				border: 0 !important;
+				border-radius: 0;
+				background: none;
+				color: rgba(255, 255, 255, 0.35);
+				font-family: inherit;
+				font-size: 0.6em;
+				font-weight: bold;
+				letter-spacing: 0.25em;
+				line-height: 1.75;
+				text-align: inherit;
+				text-transform: uppercase;
+				cursor: pointer;
+				position: relative;
+				transition: color 0.2s ease;
+			}
+
+				#sidebar nav button.nav-go:before {
+					border-radius: 0.2em;
+					bottom: 0;
+					content: '';
+					height: 0.2em;
+					position: absolute;
+					right: 0;
+					width: 100%;
+					background: #3c2c62;
+				}
+
+				#sidebar nav button.nav-go:hover {
+					color: rgba(255, 255, 255, 0.65);
+				}
+
+			@media screen and (max-width: 1280px) {
+				#sidebar nav button.nav-go {
+					display: inline-block;
+					width: auto;
+					height: inherit;
+					line-height: inherit;
+					padding: 0;
+				}
+
+					#sidebar nav button.nav-go:before {
+						display: none;
+					}
+			}
+		</style>
+	</head>
+	<body class="is-preload">
+
+		<!-- Sidebar -->
+			<section id="sidebar">
+				<div class="inner">
+					<nav>
+						<ul>
+							<li><a href="#intro">欢 迎</a></li>
+							<li><a href="#one">详 细 信 息</a></li>
+							<li><a href="#two">校 园 特 色</a></li>
+							<li><a href="#three">联 系 我 们</a></li>
+							<!-- B a c k：返回登录页，并**清除登录身份**（等于退出登录）。
+							     data-exit 由 shared/auth-guard.js 处理：
+							       1. 清掉 localStorage 里的 nailong-role / nailong-account
+							       2. 跳回登录页
+							     没有 data-exit 的话只是"跳过去看看"，
+							     登录状态还在，再输一次网址又能进来 —— 那不是退出。 -->
+							<li><button type="button" class="nav-go" data-go="../login/login.html" data-exit>B a c k</button></li>
+						</ul>
+					</nav>
+				</div>
+			</section>
+
+		<!-- Wrapper -->
+			<div id="wrapper">
+
+				<!-- Intro -->
+					<section id="intro" class="wrapper style1 fullscreen fade-up">
+						<div class="silhouette">
+							<img src="../next/imgs/cut_front.png" alt="" />
+						</div>
+						<div class="stream">
+							<span class="w1">🐾</span>
+							<span class="w2">✦</span>
+							<span class="w3">🐾</span>
+							<span class="w4">✧</span>
+							<span class="w5">🐾</span>
+							<span class="w6">✦</span>
+							<span class="w7">🐾</span>
+							<span class="w8">✧</span>
+							<span class="w9">✦</span>
+						</div>
+						<div class="inner">
+							<img src="images/学生奶龙.jpg" alt="头像" style="width:180px;height:180px;border-radius:50%;object-fit:cover;border:4px solid rgba(255,255,255,0.35);box-shadow:0 0 24px rgba(0,0,0,0.35);" />
+							<h1>学生个人信息</h1>
+							<p>学号：[<span id="profile-sid">—</span>]<br />
+							班级：[<span id="profile-cls">奶龙1班</span>]</p>
+							<ul class="actions">
+								<li><a href="#one" class="button scrolly">Learn more</a></li>
+							</ul>
+						</div>
+					</section>
+
+				<!-- One -->
+					<section id="one" class="wrapper style2 spotlights">
+						<section>
+							<a href="#" class="image"><img src="images/商务奶龙.jpg" alt="" data-position="center center" /></a>
+							<div class="content">
+								<div class="inner">
+									<h2>导 师 信 息</h2>
+									<p>奶萌、奶鼠、奶蛋三位导师的课程方向、办公室和答疑时间都在这儿。翻一翻，挑一位愿意陪你把题慢慢焐热的老师。</p>
+									<ul>
+										<li>三位导师的课程方向与课堂风格</li>
+										<li>各自的答疑时间、地点与最近的值班安排</li>
+										<li>点开就能进导师主页，随时换人</li>
+									</ul>
+									<ul class="actions">
+										<li><a href="generic.html" class="button">查 看 导 师</a></li>
+									</ul>
+								</div>
+							</div>
+						</section>
+						<section>
+							<a href="#" class="image"><img src="images/瞌睡奶龙.jpg" alt="" data-position="top center" /></a>
+							<div class="content">
+								<div class="inner">
+									<h2>成 绩 查 询</h2>
+									<p>期中、期末和平时作业的分数都汇总到这一页：哪门课拿了高分、哪门课还得补一补，一眼就能看出来。</p>
+									<ul>
+										<li>本学期已经出分的课程列表</li>
+										<li>单科分数与班级平均分对照</li>
+										<li>低于 60 分的科目会标红提醒</li>
+									</ul>
+									<ul class="actions">
+										<li><a href="grades.html" class="button">查 看 成 绩</a></li>
+									</ul>
+								</div>
+							</div>
+						</section>
+						<section>
+							<a href="#" class="image"><img src="images/奶称.jpg" alt="" data-position="25% 25%" /></a>
+							<div class="content">
+								<div class="inner">
+									<h2>设 置</h2>
+									<p>换头像、改昵称、绑手机号，或者给导师留一句话。个人资料改完立刻生效，不用重新登录。</p>
+									<ul>
+										<li>头像、昵称与联系方式</li>
+										<li>课程提醒与消息通知开关</li>
+										<li>修改登录密码</li>
+									</ul>
+									<ul class="actions">
+										<li><a href="#" class="button" data-soon="设置页">前 往 设 置</a></li>
+									</ul>
+								</div>
+							</div>
+						</section>
+					</section>
+
+				<!-- Two -->
+					<section id="two" class="wrapper style3 fade-up">
+						<div class="inner">
+							<h2>校 园 特 色</h2>
+							<p>奶國奶龍大學的课表很简单：抱得住、说得出口、睡得着。这三件事被拆成六门课，分别由奶萌、奶鼠、奶蛋三位导师守着——一周只排两天课，剩下的时间留给你自己慢慢焐热。</p>
+							<div class="features">
+								<section>
+									<span class="icon solid major fa-hand-holding-heart"></span>
+									<h3>抱 抱 工 程 学</h3>
+									<p>每个知识点都配一次完整抱抱演示。作业全为开放题：交一个拥抱或一个微笑，学分到手。奶萌导师主讲。</p>
+								</section>
+								<section>
+									<span class="icon solid major fa-eye"></span>
+									<h3>瞪 眼 艺 术 导 论</h3>
+									<p>瞪得好，不如瞪得久。教的是如何用一双圆眼睛，把不会的东西看得不那么可怕。奶萌导师主讲。</p>
+								</section>
+								<section>
+									<span class="icon solid major fa-phone"></span>
+									<h3>电 话 亭 社 会 学</h3>
+									<p>下雨天的电话亭就是答疑教室——雨声是最好的白噪音，说不出口的话可以慢慢说。奶鼠导师主讲。</p>
+								</section>
+								<section>
+									<span class="icon solid major fa-guitar"></span>
+									<h3>田 野 吉 他 · 三 个 和 弦</h3>
+									<p>一道题可以陪你弹一整个下午。期末评语永远手写，最长的一篇写了六页。奶鼠导师主讲。</p>
+								</section>
+								<section>
+									<span class="icon solid major fa-hot-tub"></span>
+									<h3>温 泉 学 与 奶 油 工 程</h3>
+									<p>水温和奶油都得刚刚好：四十分钟烤一个蛋糕，一个下午让金鱼认识你。奶蛋导师主讲。</p>
+								</section>
+								<section>
+									<span class="icon solid major fa-moon"></span>
+									<h3>晚 安 仪 式 与 梦 境 管 理</h3>
+									<p>熄灯前留一盏小灯和一杯温牛奶。睡不着的学生，可以在走廊尽头找到值班的导师。</p>
+								</section>
+							</div>
+							<ul class="actions">
+								<li><a href="../next/next.html" class="button">查 看 全 部 导 师</a></li>
+							</ul>
+						</div>
+					</section>
+
+				<!-- Three -->
+					<section id="three" class="wrapper style1 fade-up">
+						<div class="inner">
+							<h2>联 系 我 们</h2>
+							<p>选课、找导师、宿舍、奖助——任何卡住的事都可以找教务处。留言会在一个工作日内回复；急着找人就直接来抱抱楼 201，那扇门通常是开着的。</p>
+							<div class="split style1">
+								<section>
+									<form method="post" action="#" id="contact-form">
+										<div class="fields">
+											<div class="field half">
+												<label for="name">姓 名</label>
+												<input type="text" name="name" id="name" />
+											</div>
+											<div class="field half">
+												<label for="sid">学 号</label>
+												<input type="text" name="sid" id="sid" />
+											</div>
+											<div class="field">
+												<label for="message">留 言</label>
+												<textarea name="message" id="message" rows="5"></textarea>
+											</div>
+										</div>
+										<ul class="actions">
+											<li><button type="submit" class="button" id="contact-send">发 送 留 言</button></li>
+										</ul>
+										<p class="contact-msg" id="contact-msg" role="status" aria-live="polite"></p>
+									</form>
+								</section>
+								<section>
+									<ul class="contact">
+										<li>
+											<h3>校 区 地 址</h3>
+											<span>奶龍谷校区 · 抱抱楼 201<br />
+											奶國奶龍大學 教务处<br />
+											邮编 000000</span>
+										</li>
+										<li>
+											<h3>教 务 邮 箱</h3>
+											<a href="mailto:jwc@nailong.edu">jwc@nailong.edu</a>
+										</li>
+										<li>
+											<h3>咨 询 电 话</h3>
+											<span>000-0000-0000</span>
+										</li>
+										<li>
+											<h3>关 注 我 们</h3>
+											<ul class="icons">
+												<li><a href="#" class="icon brands fa-weixin"><span class="label">微信</span></a></li>
+												<li><a href="#" class="icon brands fa-qq"><span class="label">QQ</span></a></li>
+												<li><a href="#" class="icon brands fa-tiktok"><span class="label">抖音</span></a></li>
+												<li><a href="#" class="icon brands fa-weibo"><span class="label">微博</span></a></li>
+											</ul>
+										</li>
+									</ul>
+								</section>
+							</div>
+						</div>
+					</section>
+
+			</div>
+
+		<!-- Footer -->
+			<footer id="footer" class="wrapper style1-alt">
+				<div class="inner">
+					<ul class="menu">
+						<li>&copy; 奶國奶龍大學</li><li>Design: <a href="http://html5up.net">HTML5 UP</a></li>
+					</ul>
+				</div>
+			</footer>
+
+		<!-- 提示 -->
+			<div class="spotlight-toast" id="spotlight-toast" role="status" aria-live="polite"></div>
+
+		<!-- Scripts -->
+			<script src="assets/js/jquery.min.js"></script>
+			<script src="assets/js/jquery.scrollex.min.js"></script>
+			<script src="assets/js/jquery.scrolly.min.js"></script>
+			<script src="assets/js/browser.min.js"></script>
+			<script src="assets/js/breakpoints.min.js"></script>
+			<script src="assets/js/util.js"></script>
+			<script src="assets/js/main.js"></script>
+
+		<script src="../shared/nailong-data.js"></script>
+
+		<script>
+			/* 联系我们：留言写进共享数据层，教师端「留言与咨询」里立刻能看到 */
+			(function () {
+				var DB = window.NailongData;
+				var form = document.getElementById('contact-form');
+				if (!form || !DB) return;
+
+				var note = document.getElementById('contact-msg');
+				var send = document.getElementById('contact-send');
+				var nameBox = document.getElementById('name');
+				var sidBox = document.getElementById('sid');
+				var messageBox = document.getElementById('message');
+
+				// 登录过的话，学号自动带上
+				try {
+					var _auth = window.NailongAuth;
+					var loginSid = _auth && typeof _auth.currentSid === 'function' ? _auth.currentSid() : localStorage.getItem('nailong-sid-student');
+					if (loginSid && sidBox && sidBox.value === '') sidBox.value = loginSid;
+				} catch (error) { /* 隐私模式忽略 */ }
+
+				form.addEventListener('submit', function (event) {
+					event.preventDefault();
+
+					var name = nameBox.value.trim();
+					var content = messageBox.value.trim();
+
+					if (name === '' || content === '') {
+						note.textContent = '姓 名 和 留 言 都先填一下';
+						note.classList.remove('ok');
+						return;
+					}
+
+					DB.addMessage({ name: name, sid: sidBox.value.trim(), content: content }).then(function () {
+						note.textContent = '已送到教务处，导师在教师端的「留言与咨询」里就能看到。';
+						note.classList.add('ok');
+						send.textContent = '已 发 送';
+						messageBox.value = '';
+
+						window.setTimeout(function () {
+							send.textContent = '发 送 留 言';
+						}, 2600);
+					}, function () {
+						note.textContent = '留言没送出去，再试一次？';
+						note.classList.remove('ok');
+					});
+				});
+			})();
+
+			/* 详细信息里还没做好的入口：点一下给个提示，而不是跳到别处 */
+			(function () {
+				var toast = document.getElementById('spotlight-toast');
+				var timer = null;
+
+				[].forEach.call(document.querySelectorAll('[data-soon]'), function (link) {
+					link.addEventListener('click', function (event) {
+						event.preventDefault();
+						toast.textContent = link.getAttribute('data-soon') + '还在建设中，先去找导师聊聊吧 : )';
+						toast.classList.add('show');
+						window.clearTimeout(timer);
+						timer = window.setTimeout(function () {
+							toast.classList.remove('show');
+						}, 2600);
+					});
+				});
+			})();
+		</script>
+
+		<script>
+			/* 侧边栏跳转按钮（不是锚点，所以交给这里处理） */
+			(function () {
+				[].forEach.call(document.querySelectorAll('[data-go]'), function (button) {
+					button.addEventListener('click', function () {
+						var target = button.getAttribute('data-go');
+
+						/* 带 data-exit 的按钮先问一句。
+						   注意这里要把「取消」告诉登录守卫 —— 否则守卫会
+						   清掉登录身份，而用户其实选择了留在页面上。
+						   （守卫监听在冒泡阶段，跑在这里之后，所以标记来得及。） */
+						if (button.hasAttribute('data-exit') && !window.confirm('确定要离开吗？')) {
+							if (window.NailongAuth) window.NailongAuth.markExitCanceled();
+							return;
+						}
+
+						window.location.href = target;
+
+						/* 告诉登录守卫「这次跳转我负责了」。
+						   为什么需要：守卫也会处理 data-exit（清身份 + 跳转），
+						   两边同时设 location.href 会互相取消，结果**两个都不生效**。
+						   置位标记后，守卫只清身份、不再跳转。 */
+						if (window.NailongAuth) window.NailongAuth.markExitHandled();
+					});
+				});
+			})();
+		</script>
+
+		<script>
+			/* 学生个人信息：学号 / 班级取自当前登录态（shared/auth-guard.js），不再写死 */
+			(function () {
+				var auth = window.NailongAuth;
+				if (!auth) return;
+				var sid = (typeof auth.currentSid === 'function') ? auth.currentSid() : null;
+				var user = (typeof auth.getUser === 'function') ? auth.getUser() : null;
+				var sidEl = document.getElementById('profile-sid');
+				var clsEl = document.getElementById('profile-cls');
+				if (sidEl) sidEl.textContent = sid || '未登录';
+				if (clsEl && user && user.cls) clsEl.textContent = user.cls;
+			})();
+		</script>
+
+	</body>
+</html>

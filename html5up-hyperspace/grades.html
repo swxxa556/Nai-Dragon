@@ -1,0 +1,404 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+<head>
+	<title>成绩查询 · 奶國奶龍大學</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<!-- 登录守卫：学生和教师都能看（教师也想对照学生视角） -->
+	<script src="../shared/auth-guard.js"></script>
+	<script>window.NailongAuth.requireRole(['student', 'teacher']);</script>
+	<link rel="stylesheet" href="assets/css/main.css" />
+	<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+	<style>
+		/* 返回按钮：和导师页那排保持同一尺寸 */
+		.mentor-switch {
+			flex-wrap: wrap;
+			row-gap: 1rem;
+			margin-bottom: 2.25rem;
+		}
+
+			.mentor-switch .button {
+				font-size: 0.8em;
+				padding: 0 2.5em;
+			}
+
+		/* 成绩卡片一排 */
+		.stat-row {
+			display: flex;
+			flex-wrap: wrap;
+			margin: 0 0 0 -1.5em;
+		}
+
+			.stat-row > section {
+				width: calc(25% - 1.5em);
+				margin: 0 0 1.5em 1.5em;
+				padding: 1.3em 1.4em;
+				border: solid 1px rgba(255, 255, 255, 0.15);
+				border-radius: 4px;
+			}
+
+			.stat-row span.stat-label {
+				display: block;
+				font-size: 0.6em;
+				letter-spacing: 0.22em;
+				color: rgba(255, 255, 255, 0.55);
+			}
+
+			.stat-row strong.stat-value {
+				display: block;
+				margin: 0.5em 0 0.35em 0;
+				font-size: 2em;
+				font-weight: 300;
+				line-height: 1;
+				color: #ffffff;
+			}
+
+			.stat-row em {
+				display: block;
+				font-style: normal;
+				font-size: 0.62em;
+				letter-spacing: 0.08em;
+				color: rgba(255, 255, 255, 0.6);
+			}
+
+		/* 学生切换（演示用） */
+		.student-bar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 1em;
+			margin: 0 0 1.5em 0;
+		}
+
+			.student-bar select {
+				width: auto;
+				min-width: 16em;
+			}
+
+			.student-bar .student-hint {
+				font-size: 0.66em;
+				letter-spacing: 0.1em;
+				color: rgba(255, 255, 255, 0.55);
+			}
+
+		/* 成绩表 */
+		.grade-table td.score {
+			font-weight: bold;
+			color: #ffffff;
+			letter-spacing: 0.06em;
+		}
+
+			.grade-table td.score.low {
+				color: #ffc9c9;
+			}
+
+			.grade-table td.score.empty {
+				font-weight: normal;
+				color: rgba(255, 255, 255, 0.45);
+			}
+
+		.tag {
+			display: inline-block;
+			padding: 0.2em 0.8em;
+			border: solid 1px currentColor;
+			border-radius: 2em;
+			font-size: 0.62em;
+			letter-spacing: 0.1em;
+			white-space: nowrap;
+		}
+
+			.tag.ok {
+				color: #ffffff;
+			}
+
+			.tag.top {
+				color: #ffd75e;
+			}
+
+			.tag.warn {
+				color: #ffc9c9;
+			}
+
+			.tag.muted {
+				color: rgba(255, 255, 255, 0.45);
+			}
+
+		.data-note {
+			margin-top: 1.5em;
+			padding: 1em 1.2em;
+			border-left: solid 3px #ffd75e;
+			background: rgba(255, 255, 255, 0.05);
+			font-size: 0.72em;
+			line-height: 1.9;
+			letter-spacing: 0.06em;
+			color: rgba(255, 255, 255, 0.7);
+		}
+
+		.data-note code {
+			padding: 0 0.3em;
+			background: rgba(255, 255, 255, 0.1);
+			border-radius: 3px;
+			font-size: 0.95em;
+		}
+
+		@media screen and (max-width: 980px) {
+			.stat-row > section {
+				width: calc(50% - 1.5em);
+			}
+		}
+
+		@media screen and (max-width: 736px) {
+			.stat-row > section {
+				width: 100%;
+			}
+
+			.student-bar select {
+				width: 100%;
+			}
+		}
+	</style>
+</head>
+<body class="is-preload">
+
+	<!-- Wrapper -->
+		<div id="wrapper">
+
+			<section id="main" class="wrapper">
+				<div class="inner">
+					<h1 class="major">成 绩 查 询</h1>
+
+					<ul class="actions mentor-switch">
+						<li><a href="index.html" class="button" id="back-link">返 回 学 生 页</a></li>
+					</ul>
+
+					<div class="student-bar">
+						<select id="student-select" aria-label="选择学生"></select>
+						<span class="student-hint" id="student-hint"></span>
+					</div>
+
+					<div class="stat-row">
+						<section>
+							<span class="stat-label">平 均 分</span>
+							<strong class="stat-value" id="stat-avg">—</strong>
+							<em id="stat-avg-hint">按已出分科目计算</em>
+						</section>
+						<section>
+							<span class="stat-label">已 出 分</span>
+							<strong class="stat-value" id="stat-done">—</strong>
+							<em id="stat-done-hint">本学期课程</em>
+						</section>
+						<section>
+							<span class="stat-label">最 高 分</span>
+							<strong class="stat-value" id="stat-top">—</strong>
+							<em id="stat-top-hint">最好的一门</em>
+						</section>
+						<section>
+							<span class="stat-label">需 要 补 考</span>
+							<strong class="stat-value" id="stat-low">—</strong>
+							<em id="stat-low-hint">低于 60 分</em>
+						</section>
+					</div>
+
+					<div class="table-wrapper">
+						<table class="grade-table">
+							<thead>
+								<tr>
+									<th>课 程</th>
+									<th>授 课 导 师</th>
+									<th>学 分</th>
+									<th>成 绩</th>
+									<th>班 级 平 均</th>
+									<th>评 级</th>
+								</tr>
+							</thead>
+							<tbody id="grade-body"></tbody>
+						</table>
+					</div>
+
+					<div class="data-note">
+						学生成绩未加载出来请耐心等待或检查自身网络是否连接
+					</div>
+				</div>
+			</section>
+
+		</div>
+
+	<!-- Footer -->
+		<footer id="footer" class="wrapper alt">
+			<div class="inner">
+				<ul class="menu">
+					<li>&copy; 奶國奶龍大學</li><li>Design: <a href="http://html5up.net">HTML5 UP</a></li>
+				</ul>
+			</div>
+		</footer>
+
+	<!-- Scripts -->
+		<script src="assets/js/jquery.min.js"></script>
+		<script src="assets/js/jquery.scrollex.min.js"></script>
+		<script src="assets/js/jquery.scrolly.min.js"></script>
+		<script src="assets/js/browser.min.js"></script>
+		<script src="assets/js/breakpoints.min.js"></script>
+		<script src="assets/js/util.js"></script>
+		<script src="assets/js/main.js"></script>
+
+		<script src="../shared/nailong-data.js"></script>
+		<script>
+		/* 学生端成绩页：只读，数据来自 shared/nailong-data.js */
+		(function () {
+			var DB = window.NailongData;
+			var auth = window.NailongAuth;
+			// 当前登录者：学号取 userInfo.username（auth-guard 的 currentSid），角色决定是否锁定
+			function loginSid() {
+				try { if (auth && typeof auth.currentSid === 'function') { var s = auth.currentSid(); if (s) return String(s); } } catch (error) { /* 忽略 */ }
+				try { return localStorage.getItem('nailong-sid-student'); } catch (error) { return null; }
+			}
+			function loginRole() {
+				try { if (auth && typeof auth.current === 'function') { var info = auth.current(); return info ? info.role : null; } } catch (error) { /* 忽略 */ }
+				return null;
+			}
+			var isStudent = loginRole() === 'student';
+			var mySid = loginSid();
+			var LOGIN_KEY = 'nailong-sid-student';
+
+			var tbody = document.getElementById('grade-body');
+			var select = document.getElementById('student-select');
+			var hint = document.getElementById('student-hint');
+			var currentSid = null;
+
+			function textOf(value, unit) {
+				return value === null ? '—' : value + (unit || '');
+			}
+
+			function ratingOf(score) {
+				if (score === null) return { cls: 'muted', label: '未 出 分' };
+				if (score < 60) return { cls: 'warn', label: '待 补 考' };
+				if (score >= 90) return { cls: 'top', label: '优 秀' };
+				if (score >= 80) return { cls: 'ok', label: '良 好' };
+				return { cls: 'ok', label: '及 格' };
+			}
+
+			function render(data) {
+				var student = data.students.filter(function (row) { return row.sid === currentSid; })[0];
+				if (!student && !isStudent) student = data.students[0];
+				if (!student) student = { sid: currentSid, name: '', cls: '', scores: {} };
+				currentSid = student.sid;
+
+				// 顶部下拉：演示用，方便一次看到不同学生
+				select.innerHTML = '';
+				data.students.forEach(function (row) {
+					var option = document.createElement('option');
+					option.value = row.sid;
+					option.textContent = row.sid + ' · ' + row.name + ' · ' + row.cls;
+					if (row.sid === currentSid) option.selected = true;
+					select.appendChild(option);
+				});
+
+								// 学生：下拉只保留本人并锁定，不能切换到别人
+				if (isStudent) {
+					for (var i = select.options.length - 1; i >= 0; i--) {
+						if (select.options[i].value !== currentSid) select.remove(i);
+					}
+					if (select.options.length === 0) {
+						var onlyOpt = document.createElement('option');
+						onlyOpt.value = currentSid;
+						onlyOpt.textContent = currentSid + ' · 本人';
+						select.appendChild(onlyOpt);
+					}
+					select.options[0].selected = true;
+					select.disabled = true;
+				} else {
+					select.disabled = false;
+				}
+
+				// 表格
+				tbody.innerHTML = '';
+				var scores = [];
+
+				data.courses.forEach(function (course) {
+					var score = (student.scores || {})[course.id];
+					if (typeof score !== 'number' || isNaN(score)) score = null;
+					if (score !== null) scores.push(score);
+
+					var average = DB.classAverage(data, course.id);
+					var rating = ratingOf(score);
+					var tr = document.createElement('tr');
+					var scoreClass = score === null ? ' empty' : (score < 60 ? ' low' : '');
+
+					tr.innerHTML =
+						'<td>' + course.name + '</td>' +
+						'<td>' + course.teacher + '</td>' +
+						'<td>' + course.credit + '</td>' +
+						'<td class="score' + scoreClass + '">' + textOf(score) + '</td>' +
+						'<td>' + textOf(average) + '</td>' +
+						'<td><span class="tag ' + rating.cls + '">' + rating.label + '</span></td>';
+
+					tbody.appendChild(tr);
+				});
+
+				// 统计卡
+				var average = DB.averageOf(student);
+				var progress = DB.progressOf(student, data.courses);
+				var top = scores.length === 0 ? null : Math.max.apply(null, scores);
+				var low = scores.filter(function (value) { return value < 60; }).length;
+
+				document.getElementById('stat-avg').textContent = average === null ? '—' : average;
+				document.getElementById('stat-avg-hint').textContent = scores.length === 0
+					? '还没有出分的科目'
+					: student.name + ' · 已出分 ' + progress.done + ' 门';
+				document.getElementById('stat-done').textContent = progress.done + ' / ' + progress.total;
+				document.getElementById('stat-done-hint').textContent = '共 ' + data.courses.reduce(function (total, course) { return total + course.credit; }, 0) + ' 学分';
+				document.getElementById('stat-top').textContent = top === null ? '—' : top;
+				document.getElementById('stat-top-hint').textContent = top === null ? '还没有分数' : (top >= 90 ? '继续保持' : '还能再往上走一格');
+				document.getElementById('stat-low').textContent = low;
+				document.getElementById('stat-low-hint').textContent = low === 0 ? '目前没有低于 60 分的科目' : '低于 60 分，记得找导师补一补';
+
+				document.getElementById('data-mode').textContent = DB.CONFIG.mode === 'api' ? 'api（后端）' : 'local（本机演示）';
+				document.getElementById('data-updated').textContent = data.updatedAt || '—';
+
+				// 学号提示：学生显示本人学号；无成绩数据时说明
+				var known = data.students.some(function (row) { return row.sid === currentSid; });
+				if (isStudent) {
+					hint.textContent = known
+						? '当前登录 · 学号 ' + currentSid + (student.name ? ' · ' + student.name : '') + (student.cls ? ' · ' + student.cls : '')
+						: '当前登录 · 学号 ' + currentSid + '（暂无成绩记录）';
+				} else {
+					hint.textContent = '教师视角 · 学号 ' + student.sid + ' · ' + student.cls;
+				}
+			}
+
+			function boot() {
+				DB.load().then(function (data) {
+					// 学生：强制使用当前登录学号，不跟随下拉
+					if (isStudent) currentSid = mySid;
+					var loginSid = null;
+					try { loginSid = localStorage.getItem(LOGIN_KEY); } catch (error) { loginSid = null; }
+
+					if (!currentSid) {
+						var known = data.students.filter(function (row) { return row.sid === loginSid; })[0];
+						currentSid = known ? known.sid : data.students[0].sid;
+					}
+
+					render(data);
+				});
+			}
+
+			select.addEventListener('change', function () {
+				if (isStudent) { select.value = currentSid; return; } // 学生锁定本人，忽略切换
+				currentSid = select.value;
+				boot();
+			});
+
+			// 另一个标签页（教师端）改了成绩，这里自动刷新
+			window.addEventListener('storage', function (event) {
+				if (event.key === DB.CONFIG.storeKey) boot();
+			});
+
+			boot();
+		})();
+		</script>
+
+		<!-- 返回按钮：跟着来路走（首页进来回首页，学生页进来回学生页） -->
+		<script src="../shared/back-link.js"></script>
+
+</body>
+</html>

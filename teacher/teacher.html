@@ -1,0 +1,1617 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+<head>
+	<title>教师管理端 · 奶國奶龍大學</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<!-- 登录守卫：放在最前面，没登录时立刻跳走，不会先闪出页面内容 -->
+	<script src="../shared/auth-guard.js"></script>
+	<script>window.NailongAuth.requireRole(['teacher']);</script>
+	<link rel="stylesheet" href="../html5up-hyperspace/assets/css/main.css" />
+	<noscript><link rel="stylesheet" href="../html5up-hyperspace/assets/css/noscript.css" /></noscript>
+	<style>
+		/* 侧边栏顶部的教师身份卡 */
+		.teacher-card {
+			padding: 0 0 1.5em 0;
+			margin: 0 0 1.5em 0;
+			border-bottom: solid 1px rgba(255, 255, 255, 0.15);
+			text-align: center;
+		}
+
+			.teacher-card img {
+				width: 4.4em;
+				height: 4.4em;
+				margin: 0 auto 0.8em auto;
+				display: block;
+				border-radius: 50%;
+				object-fit: cover;
+				object-position: 50% 14%;
+				background: rgba(255, 255, 255, 0.06);
+				border: solid 2px rgba(255, 255, 255, 0.25);
+			}
+
+			.teacher-card strong {
+				display: block;
+				color: #ffffff;
+				font-size: 0.95em;
+				font-weight: bold;
+				letter-spacing: 0.2em;
+			}
+
+			.teacher-card span {
+				display: block;
+				margin-top: 0.4em;
+				font-size: 0.6em;
+				letter-spacing: 0.08em;
+				color: rgba(255, 255, 255, 0.45);
+			}
+
+		/* 数据卡 */
+		.stat-row {
+			display: flex;
+			flex-wrap: wrap;
+			margin: 0 0 0 -1.5em;
+		}
+
+			.stat-row > section {
+				width: calc(25% - 1.5em);
+				margin: 0 0 1.5em 1.5em;
+				padding: 1.3em 1.4em;
+				border: solid 1px rgba(255, 255, 255, 0.15);
+				border-radius: 4px;
+			}
+
+			.stat-row.mentors > section {
+				width: calc(33.33333% - 1.5em);
+			}
+
+			.stat-row span.stat-label {
+				display: block;
+				font-size: 0.6em;
+				letter-spacing: 0.22em;
+				color: rgba(255, 255, 255, 0.55);
+			}
+
+			.stat-row strong.stat-value {
+				display: block;
+				margin: 0.5em 0 0.35em 0;
+				font-size: 2em;
+				font-weight: 300;
+				line-height: 1;
+				color: #ffffff;
+			}
+
+			.stat-row em {
+				display: block;
+				font-style: normal;
+				font-size: 0.62em;
+				letter-spacing: 0.08em;
+				color: rgba(255, 255, 255, 0.6);
+			}
+
+			.stat-row .mentor-line {
+				display: flex;
+				align-items: center;
+				gap: 0.9em;
+			}
+
+				.stat-row .mentor-line img {
+					height: 44px;
+					width: auto;
+					display: block;
+				}
+
+		/* 状态标签 */
+		.tag {
+			display: inline-block;
+			padding: 0.2em 0.8em;
+			border: solid 1px currentColor;
+			border-radius: 2em;
+			font-size: 0.62em;
+			letter-spacing: 0.1em;
+			white-space: nowrap;
+		}
+
+			.tag.ok {
+				color: #ffffff;
+			}
+
+			.tag.warn {
+				color: #ffc9c9;
+			}
+
+			.tag.done {
+				color: rgba(255, 255, 255, 0.55);
+			}
+
+		/* 名单工具条 */
+		.toolbar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 1em;
+			margin: 0 0 1.5em 0;
+		}
+
+			.toolbar input[type="text"] {
+				width: auto;
+				flex: 1 1 14em;
+				min-width: 10em;
+			}
+
+			.toolbar select {
+				width: auto;
+				flex: 0 0 11em;
+			}
+
+			.toolbar .toolbar-count {
+				padding: 0.45em 0.9em;
+				border: solid 1px rgba(255, 255, 255, 0.14);
+				border-radius: 2em;
+				background: rgba(255, 255, 255, 0.06);
+				font-size: 0.65em;
+				letter-spacing: 0.12em;
+				color: rgba(255, 255, 255, 0.72);
+			}
+
+		/* 表格里的小按钮与分数 */
+		.link-btn {
+			background: none;
+			border: 0;
+			padding: 0;
+			color: #ffffff;
+			font: inherit;
+			letter-spacing: 0.08em;
+			cursor: pointer;
+			border-bottom: dotted 1px rgba(255, 255, 255, 0.45);
+		}
+
+			.link-btn:hover {
+				color: #ffd75e;
+				border-bottom-color: rgba(255, 215, 94, 0.7);
+			}
+
+			.link-btn.empty {
+				color: rgba(255, 255, 255, 0.6);
+			}
+
+		.score {
+			color: #ffffff;
+			font-weight: bold;
+			letter-spacing: 0.08em;
+		}
+
+			.score.low {
+				color: #ffc9c9;
+			}
+
+		.score-progress {
+			display: block;
+			font-size: 0.6em;
+			letter-spacing: 0.1em;
+			color: rgba(255, 255, 255, 0.5);
+		}
+
+		.row-actions {
+			display: flex;
+			align-items: center;
+			gap: 0.9em;
+		}
+
+			.row-actions .link-btn.danger:hover {
+				color: #ff9b9b;
+				border-bottom-color: rgba(255, 155, 155, 0.7);
+			}
+
+		/* 按钮体系：圆角矩形 + 图标，三种层级（普通 / 主操作 / 危险） */
+		.btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.55em;
+			height: auto;
+			padding: 1.15em 1.6em;
+			border: solid 1px rgba(255, 255, 255, 0.22);
+			border-radius: 0.45em;
+			background: rgba(255, 255, 255, 0.07);
+			color: #ffffff;
+			font: inherit;
+			font-size: 0.72em;
+			letter-spacing: 0.14em;
+			line-height: 1;
+			cursor: pointer;
+			transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease,
+				transform 0.22s ease, box-shadow 0.22s ease;
+		}
+
+			.btn i {
+				font-size: 0.95em;
+				opacity: 0.9;
+			}
+
+			.btn:hover {
+				transform: translateY(-1px);
+				border-color: rgba(255, 215, 94, 0.6);
+				background: rgba(255, 255, 255, 0.13);
+				box-shadow: 0 0.5em 1.4em rgba(0, 0, 0, 0.28);
+			}
+
+			.btn:active {
+				transform: translateY(0);
+				box-shadow: none;
+			}
+
+			.btn.primary {
+				background: linear-gradient(135deg, #ffd75e, #e0a800);
+				border-color: rgba(255, 215, 94, 0.75);
+				color: #312450;
+				font-weight: bold;
+			}
+
+				.btn.primary:hover {
+					background: linear-gradient(135deg, #ffe08a, #eab900);
+					box-shadow: 0 0.6em 1.6em rgba(255, 215, 94, 0.28);
+				}
+
+			.btn.danger {
+				border-color: rgba(255, 155, 155, 0.45);
+				color: #ffc9c9;
+			}
+
+				.btn.danger:hover {
+					background: rgba(255, 155, 155, 0.14);
+					border-color: rgba(255, 155, 155, 0.8);
+					color: #ffdada;
+				}
+
+		/* 表格行里的小胶囊按钮 */
+		.btn-mini {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4em;
+			height: auto;
+			padding: 0.9em 1.1em;
+			border: solid 1px rgba(255, 255, 255, 0.2);
+			border-radius: 2em;
+			background: rgba(255, 255, 255, 0.05);
+			color: rgba(255, 255, 255, 0.82);
+			font: inherit;
+			font-size: 0.62em;
+			letter-spacing: 0.08em;
+			line-height: 1;
+			cursor: pointer;
+			transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+		}
+
+			.btn-mini:hover {
+				border-color: rgba(255, 215, 94, 0.7);
+				background: rgba(255, 215, 94, 0.12);
+				color: #ffd75e;
+			}
+
+			.btn-mini.danger:hover {
+				border-color: rgba(255, 155, 155, 0.8);
+				background: rgba(255, 155, 155, 0.14);
+				color: #ffc9c9;
+			}
+
+		/* 平均分那一格：点一下就能改分的数字胶囊 */
+		.score-chip {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.55em;
+			height: auto;
+			padding: 0.6em 0.95em;
+			border: solid 1px rgba(255, 255, 255, 0.22);
+			border-radius: 0.5em;
+			background: rgba(255, 255, 255, 0.06);
+			color: #ffffff;
+			font: inherit;
+			font-size: 0.82em;
+			line-height: 1;
+			cursor: pointer;
+			transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+		}
+
+			.score-chip .score-value {
+				font-weight: bold;
+				letter-spacing: 0.06em;
+				color: #ffd75e;
+			}
+
+			.score-chip i {
+				font-size: 0.82em;
+				opacity: 0.45;
+				transition: opacity 0.22s ease;
+			}
+
+			.score-chip:hover {
+				border-color: rgba(255, 215, 94, 0.7);
+				background: rgba(255, 215, 94, 0.12);
+				box-shadow: 0 0.4em 1.1em rgba(0, 0, 0, 0.24);
+			}
+
+				.score-chip:hover i {
+					opacity: 1;
+				}
+
+			.score-chip.low .score-value {
+				color: #ffc9c9;
+			}
+
+			.score-chip.empty {
+				border-style: dashed;
+				border-color: rgba(255, 255, 255, 0.28);
+				color: rgba(255, 255, 255, 0.62);
+			}
+
+				.score-chip.empty .score-value {
+					font-weight: normal;
+					color: inherit;
+				}
+
+				.score-chip.empty:hover {
+					border-color: rgba(255, 215, 94, 0.7);
+					color: #ffd75e;
+				}
+
+		/* 学生名单：卡片化 + 斑马纹 + 悬停高亮 */
+		.student-panel {
+			padding: 0.5em 1em 1em 1em;
+			border: solid 1px rgba(255, 255, 255, 0.12);
+			border-radius: 6px;
+			background: rgba(0, 0, 0, 0.14);
+			box-shadow: 0 0.6em 2em rgba(0, 0, 0, 0.18);
+		}
+
+			.student-panel .table-wrapper,
+			.student-panel table {
+				margin: 0;
+			}
+
+			.student-panel tbody tr {
+				transition: background 0.25s ease;
+			}
+
+				.student-panel tbody tr:nth-child(even) td {
+					background: rgba(255, 255, 255, 0.04);
+				}
+
+				.student-panel tbody tr:hover td {
+					background: rgba(255, 215, 94, 0.12);
+				}
+
+		.cell-student {
+			display: flex;
+			align-items: center;
+			gap: 0.9em;
+			min-width: 11em;
+		}
+
+		.stu-avatar {
+			flex: 0 0 auto;
+			width: 2.4em;
+			height: 2.4em;
+			border-radius: 50%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 0.9em;
+			font-weight: bold;
+			color: #ffffff;
+			background: rgba(255, 255, 255, 0.14);
+			border: solid 1px rgba(255, 255, 255, 0.22);
+			text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+		}
+
+		.stu-text strong {
+			display: block;
+			color: #ffffff;
+			font-weight: bold;
+			letter-spacing: 0.1em;
+		}
+
+		.stu-text em {
+			display: block;
+			margin-top: 0.2em;
+			font-style: normal;
+			font-size: 0.62em;
+			letter-spacing: 0.08em;
+			color: rgba(255, 255, 255, 0.5);
+		}
+
+		.cell-score {
+			min-width: 7.5em;
+		}
+
+		.score-bar {
+			display: block;
+			height: 3px;
+			margin: 0.4em 0 0.3em 0;
+			border-radius: 2px;
+			background: rgba(255, 255, 255, 0.14);
+			overflow: hidden;
+		}
+
+			.score-bar i {
+				display: block;
+				height: 100%;
+				background: #ffd75e;
+			}
+
+		/* 翻页 */
+		.pager {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			flex-wrap: wrap;
+			gap: 1em;
+			margin-top: 1.2em;
+			padding-top: 1em;
+			border-top: solid 1px rgba(255, 255, 255, 0.12);
+		}
+
+			.pager-info {
+				font-size: 0.66em;
+				letter-spacing: 0.14em;
+				color: rgba(255, 255, 255, 0.6);
+			}
+
+			.pager-pages {
+				display: flex;
+				gap: 0.5em;
+			}
+
+			.pager-page {
+				min-width: 2.6em;
+				height: 2.6em;
+				line-height: 2.6em;
+				padding: 0;
+				border-radius: 0.45em;
+				border: solid 1px rgba(255, 255, 255, 0.25);
+				background: none;
+				color: rgba(255, 255, 255, 0.7);
+				font: inherit;
+				font-size: 0.72em;
+				letter-spacing: 0;
+				text-align: center;
+				cursor: pointer;
+				transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+			}
+
+				.pager-page:hover {
+					border-color: rgba(255, 215, 94, 0.7);
+					color: #ffffff;
+				}
+
+				.pager-page.active {
+					background: #ffd75e;
+					border-color: #ffd75e;
+					color: #312450;
+					font-weight: bold;
+				}
+
+			.pager-nav {
+				display: flex;
+				gap: 0.6em;
+			}
+
+			.pager-btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45em;
+				height: auto;
+				padding: 1.05em 1.3em;
+				border: solid 1px rgba(255, 255, 255, 0.25);
+				border-radius: 0.45em;
+				background: rgba(255, 255, 255, 0.06);
+				color: #ffffff;
+				font: inherit;
+				font-size: 0.68em;
+				letter-spacing: 0.14em;
+				line-height: 1;
+				cursor: pointer;
+				transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+			}
+
+				.pager-btn:hover:not(:disabled) {
+					transform: translateY(-1px);
+					border-color: rgba(255, 215, 94, 0.7);
+					background: rgba(255, 215, 94, 0.12);
+					color: #ffd75e;
+				}
+
+				.pager-btn:disabled {
+					opacity: 0.35;
+					cursor: not-allowed;
+				}
+
+		/* 留言列表 */
+		.msg-list {
+			list-style: none;
+			padding: 0;
+			margin: 0;
+		}
+
+			.msg-list > li {
+				padding: 1.1em 0;
+				border-top: solid 1px rgba(255, 255, 255, 0.15);
+			}
+
+			.msg-list > li:first-child {
+				border-top: 0;
+				padding-top: 0;
+			}
+
+			.msg-list .who {
+				color: #ffffff;
+			}
+
+			.msg-list .time {
+				float: right;
+				font-size: 0.65em;
+				letter-spacing: 0.08em;
+				color: rgba(255, 255, 255, 0.55);
+			}
+
+			.msg-list p {
+				margin: 0.4em 0 0.6em 0;
+				font-size: 0.9em;
+				line-height: 1.7;
+			}
+
+			.msg-list li.replied p {
+				color: rgba(255, 255, 255, 0.6);
+			}
+
+			.msg-list .msg-actions {
+				display: flex;
+				align-items: center;
+				gap: 0.9em;
+			}
+
+		/* 录入成绩弹窗 */
+		.modal {
+			position: fixed;
+			inset: 0;
+			z-index: 20000;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 2em;
+			visibility: hidden;
+			opacity: 0;
+			transition: opacity 0.25s ease, visibility 0.25s ease;
+		}
+
+			.modal.open {
+				visibility: visible;
+				opacity: 1;
+			}
+
+			.modal-veil {
+				position: absolute;
+				inset: 0;
+				background: rgba(15, 10, 26, 0.75);
+			}
+
+			.modal-panel {
+				position: relative;
+				width: 100%;
+				max-width: 32em;
+				max-height: 90vh;
+				overflow-y: auto;
+				padding: 2em 2em 1.5em 2em;
+				border: solid 1px rgba(255, 255, 255, 0.18);
+				border-radius: 6px;
+				background: #3b2a63;
+				box-shadow: 0 2em 4em rgba(0, 0, 0, 0.5);
+			}
+
+				.modal-panel > h3 {
+					margin: 0 0 1.2em 0;
+					letter-spacing: 0.2em;
+				}
+
+				.modal-panel .modal-msg {
+					min-height: 1.4em;
+					margin: 0.4em 0 0.8em 0;
+					font-size: 0.7em;
+					letter-spacing: 0.08em;
+					color: #ffc9c9;
+				}
+
+				.modal-panel .actions {
+					margin-bottom: 0;
+				}
+
+		/* 操作提示 */
+		.toast {
+			position: fixed;
+			left: 50%;
+			bottom: 2em;
+			transform: translate(-50%, 1em);
+			z-index: 21000;
+			max-width: 80vw;
+			padding: 0.8em 1.4em;
+			border: solid 1px rgba(255, 255, 255, 0.18);
+			border-left: solid 3px #ffd75e;
+			border-radius: 4px;
+			background: #312450;
+			color: #ffffff;
+			font-size: 0.72em;
+			letter-spacing: 0.1em;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.3s ease, transform 0.3s ease;
+		}
+
+			.toast.show {
+				opacity: 1;
+				transform: translate(-50%, 0);
+			}
+
+		/* 侧边栏里的「退 出 登 录」用 button 而不是 <a>：
+		   模板 main.js 会把 #sidebar 里每个 <a> 的 href 当 jQuery 选择器解析，
+		   文件路径会抛 “unrecognized expression”，并中断它之后的所有初始化。 */
+		#sidebar nav button.nav-go {
+			display: block;
+			width: 100%;
+			height: auto;
+			padding: 1.35em 0;
+			border: 0 !important;
+			border-radius: 0;
+			background: none;
+			color: rgba(255, 255, 255, 0.35);
+			font-family: inherit;
+			font-size: 0.6em;
+			font-weight: bold;
+			letter-spacing: 0.25em;
+			line-height: 1.75;
+			text-align: inherit;
+			text-transform: uppercase;
+			cursor: pointer;
+			position: relative;
+			transition: color 0.2s ease;
+		}
+
+			#sidebar nav button.nav-go:before {
+				border-radius: 0.2em;
+				bottom: 0;
+				content: '';
+				height: 0.2em;
+				position: absolute;
+				right: 0;
+				width: 100%;
+				background: #3c2c62;
+			}
+
+			#sidebar nav button.nav-go:hover {
+				color: rgba(255, 255, 255, 0.65);
+			}
+
+		@media screen and (max-width: 1280px) {
+			#sidebar nav button.nav-go {
+				display: inline-block;
+				width: auto;
+				height: inherit;
+				line-height: inherit;
+				padding: 0;
+			}
+
+				#sidebar nav button.nav-go:before {
+					display: none;
+				}
+		}
+
+		/* 手机端顶部导航 */
+		.teacher-mobile-nav {
+			display: none;
+		}
+
+		@media screen and (max-width: 1280px) {
+			.teacher-card {
+				display: none;
+			}
+		}
+
+		@media screen and (max-width: 980px) {
+			.stat-row > section,
+			.stat-row.mentors > section {
+				width: calc(50% - 1.5em);
+			}
+		}
+
+		@media screen and (max-width: 736px) {
+			#sidebar + #wrapper {
+				padding-top: 3.5em;
+			}
+
+			.teacher-mobile-nav {
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				gap: 1.4em;
+				position: fixed;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 3.5em;
+				background: #312450;
+				z-index: 10000;
+			}
+
+				.teacher-mobile-nav a {
+					border: 0;
+					color: rgba(255, 255, 255, 0.5);
+					font-size: 0.7em;
+					font-weight: bold;
+					letter-spacing: 0.2em;
+					text-decoration: none;
+				}
+
+				.teacher-mobile-nav a.active {
+					color: #ffffff;
+				}
+
+			.stat-row > section,
+			.stat-row.mentors > section {
+				width: 100%;
+			}
+
+			.toolbar select {
+				flex: 1 1 100%;
+			}
+		}
+	</style>
+</head>
+<body class="is-preload">
+
+	<!-- 手机端导航 -->
+	<div class="teacher-mobile-nav">
+		<a href="#one" class="active">总 览</a>
+		<a href="#two">名 单</a>
+		<a href="#three">留 言</a>
+		<a href="../login/login.html" data-exit>退 出</a>
+	</div>
+
+	<!-- Sidebar -->
+		<section id="sidebar">
+			<div class="inner">
+				<div class="teacher-card">
+					<img src="../next/imgs/奶鼠透明.png" alt="教师头像" />
+					<strong>奶 鼠 导 师</strong>
+					<span>工号 T1001 · 传播学系</span>
+				</div>
+
+				<nav>
+					<ul>
+						<li><a href="#one" class="active">总 览</a></li>
+						<li><a href="#two">学 生 名 单</a></li>
+						<li><a href="#three">留 言 与 咨 询</a></li>
+						<li><button type="button" class="nav-go" data-go="../login/login.html" data-exit>退 出 登 录</button></li>
+					</ul>
+				</nav>
+			</div>
+		</section>
+
+	<!-- Wrapper -->
+		<div id="wrapper">
+
+			<!-- One：总览 -->
+				<section id="one" class="wrapper style1 fade-up">
+					<div class="inner">
+						<h1 class="major">总 览</h1>
+						<p>2026 年 10 月 12 日 · 星期一 · 你今天 15:00 有一节课，在抱抱楼 302。成绩录入后会同步到学生端的「成绩查询」页。</p>
+
+						<div class="stat-row">
+							<section>
+								<span class="stat-label">在 册 学 生</span>
+								<strong class="stat-value" id="stat-students">—</strong>
+								<em id="stat-students-hint">演示名单</em>
+							</section>
+							<section>
+								<span class="stat-label">本 学 期 课 程</span>
+								<strong class="stat-value" id="stat-courses">—</strong>
+								<em id="stat-courses-hint">含必修与选修</em>
+							</section>
+							<section>
+								<span class="stat-label">平 均 成 绩</span>
+								<strong class="stat-value" id="stat-avg">—</strong>
+								<em id="stat-avg-hint">还没有录入成绩</em>
+							</section>
+							<section>
+								<span class="stat-label">未 回 复 留 言</span>
+								<strong class="stat-value" id="stat-unreplied">—</strong>
+								<em id="stat-unreplied-hint">学生留着话等你</em>
+							</section>
+						</div>
+
+						<h3>值 班 导 师</h3>
+						<div class="stat-row mentors">
+							<section>
+								<div class="mentor-line">
+									<img src="../next/imgs/奶萌透明.png" alt="奶萌导师" />
+									<div>
+										<span class="stat-label">奶 萌 导 师</span>
+										<em>今日值班 · 抱抱楼 201</em>
+									</div>
+								</div>
+							</section>
+							<section>
+								<div class="mentor-line">
+									<img src="../next/imgs/奶鼠透明.png" alt="奶鼠导师" />
+									<div>
+										<span class="stat-label">奶 鼠 导 师</span>
+										<em>在线答疑 · 电话亭</em>
+									</div>
+								</div>
+							</section>
+							<section>
+								<div class="mentor-line">
+									<img src="../next/imgs/奶蛋透明.png" alt="奶蛋导师" />
+									<div>
+										<span class="stat-label">奶 蛋 导 师</span>
+										<em>今晚值班 · 走廊尽头</em>
+									</div>
+								</div>
+							</section>
+						</div>
+					</div>
+				</section>
+
+			<!-- Two：学生名单 -->
+				<section id="two" class="wrapper style2 fade-up">
+					<div class="inner">
+						<h2>学 生 名 单</h2>
+						<p>点表格里的成绩格就能给这位同学录入某一门课的分数，存下来后学生端的「成绩查询」页立刻同步。</p>
+
+						<div class="toolbar">
+							<input type="text" id="student-search" placeholder="搜索 学号 / 姓名 / 班级" />
+							<select id="student-filter">
+								<option value="all">全 部 状 态</option>
+								<option value="ok">正 常</option>
+								<option value="warn">需 关 注</option>
+								<option value="scored">已 有 成 绩</option>
+							</select>
+							<span class="toolbar-count" id="student-count"></span>
+						</div>
+
+						<div class="student-panel">
+							<div class="table-wrapper">
+								<table>
+									<thead>
+										<tr>
+											<th>学 生</th>
+											<th>班 级</th>
+											<th>最近出勤</th>
+											<th>状 态</th>
+											<th>平 均 分</th>
+											<th>操 作</th>
+										</tr>
+									</thead>
+									<tbody id="student-body"></tbody>
+								</table>
+							</div>
+
+							<div class="pager" id="student-pager">
+								<span class="pager-info" id="page-info"></span>
+								<div class="pager-pages" id="page-dots"></div>
+								<div class="pager-nav">
+									<button type="button" class="pager-btn" id="page-prev"><i class="fas fa-chevron-left"></i>上 一 页</button>
+									<button type="button" class="pager-btn" id="page-next">下 一 页<i class="fas fa-chevron-right"></i></button>
+								</div>
+							</div>
+						</div>
+
+						<ul class="actions">
+							<li><button type="button" class="btn primary" id="add-student"><i class="fas fa-user-plus"></i>新 增 学 生</button></li>
+							<li><button type="button" class="btn" id="export-csv"><i class="fas fa-file-csv"></i>导 出 成 绩 表</button></li>
+							<li><button type="button" class="btn" id="open-grade"><i class="fas fa-edit"></i>录 入 成 绩</button></li>
+						</ul>
+					</div>
+				</section>
+
+			<!-- Three：留言 -->
+				<section id="three" class="wrapper style3 fade-up">
+					<div class="inner">
+						<h2>留 言 与 咨 询</h2>
+						<p>学生留言会先到这里，标记成「已回复」后会从待办里划掉。</p>
+
+						<ul class="msg-list" id="msg-list"></ul>
+
+						<!-- 留言翻页：和学生名单同一套样式，一页最多 4 条。
+						     id 加 msg- 前缀避免和学生名单那套（student-pager）冲突 -->
+						<div class="pager" id="msg-pager">
+							<span class="pager-info" id="msg-page-info"></span>
+							<div class="pager-pages" id="msg-page-dots"></div>
+							<div class="pager-nav">
+								<button type="button" class="pager-btn" id="msg-page-prev"><i class="fas fa-chevron-left"></i>上 一 页</button>
+								<button type="button" class="pager-btn" id="msg-page-next">下 一 页<i class="fas fa-chevron-right"></i></button>
+							</div>
+						</div>
+					</div>
+				</section>
+
+		</div>
+
+	<!-- Footer -->
+		<footer id="footer" class="wrapper alt">
+			<div class="inner">
+				<ul class="menu">
+					<li>&copy; 奶國奶龍大學</li><li>Design: <a href="http://html5up.net">HTML5 UP</a></li>
+				</ul>
+			</div>
+		</footer>
+
+	<!-- 录入成绩 -->
+		<div class="modal" id="grade-modal" aria-hidden="true">
+			<div class="modal-veil" data-close></div>
+			<div class="modal-panel">
+				<h3>录 入 成 绩</h3>
+				<form id="grade-form">
+					<div class="fields">
+						<div class="field">
+							<label for="grade-student">学 生</label>
+							<select id="grade-student"></select>
+						</div>
+						<div class="field">
+							<label for="grade-course">课 程</label>
+							<select id="grade-course"></select>
+						</div>
+						<div class="field">
+							<label for="grade-score">成 绩（0 – 100，留空表示清掉）</label>
+							<input type="text" id="grade-score" inputmode="decimal" placeholder="例如 88.5" />
+						</div>
+						<div class="field">
+							<label for="grade-note">备 注（可选）</label>
+							<input type="text" id="grade-note" placeholder="例如 期中论文" />
+						</div>
+					</div>
+					<p class="modal-msg" id="grade-msg"></p>
+					<ul class="actions">
+						<li><button type="submit" class="btn primary"><i class="fas fa-check"></i>保 存</button></li>
+						<li><button type="button" class="btn" data-close>取 消</button></li>
+					</ul>
+				</form>
+			</div>
+		</div>
+
+	<!-- 新增 / 编辑学生 -->
+		<div class="modal" id="student-modal" aria-hidden="true">
+			<div class="modal-veil" data-close></div>
+			<div class="modal-panel">
+				<h3 id="student-modal-title">新 增 学 生</h3>
+				<form id="student-form">
+					<div class="fields">
+						<div class="field half">
+							<label for="st-sid">学 号</label>
+							<input type="text" id="st-sid" inputmode="numeric" placeholder="8 – 12 位数字" />
+						</div>
+						<div class="field half">
+							<label for="st-name">姓 名</label>
+							<input type="text" id="st-name" placeholder="例如 奶小新" />
+						</div>
+						<div class="field half">
+							<label for="st-cls">班 级</label>
+							<input type="text" id="st-cls" placeholder="例如 萌系 2401" />
+						</div>
+						<div class="field half">
+							<label for="st-status">状 态</label>
+							<select id="st-status">
+								<option value="ok">正 常</option>
+								<option value="warn">需 关 注</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="st-last">最近出勤（可选）</label>
+							<input type="text" id="st-last" placeholder="例如 今天 09:00" />
+						</div>
+					</div>
+					<p class="modal-msg" id="st-msg"></p>
+					<ul class="actions">
+						<li><button type="submit" class="btn primary"><i class="fas fa-check"></i>保 存</button></li>
+						<li><button type="button" class="btn" data-close>取 消</button></li>
+					</ul>
+				</form>
+			</div>
+		</div>
+
+	<!-- 操作提示 -->
+		<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+	<!-- Scripts -->
+		<script src="../html5up-hyperspace/assets/js/jquery.min.js"></script>
+		<script src="../html5up-hyperspace/assets/js/jquery.scrollex.min.js"></script>
+		<script src="../html5up-hyperspace/assets/js/jquery.scrolly.min.js"></script>
+		<script src="../html5up-hyperspace/assets/js/browser.min.js"></script>
+		<script src="../html5up-hyperspace/assets/js/breakpoints.min.js"></script>
+		<script src="../html5up-hyperspace/assets/js/util.js"></script>
+		<script src="../html5up-hyperspace/assets/js/main.js"></script>
+
+		<script src="../shared/nailong-data.js"></script>
+		<script>
+		/* 教师端：数据全部走 shared/nailong-data.js，和学生端共用同一份 */
+		(function () {
+			var DB = window.NailongData;
+
+			var body = document.getElementById('student-body');
+			var countLabel = document.getElementById('student-count');
+			var searchBox = document.getElementById('student-search');
+			var filterBox = document.getElementById('student-filter');
+			var msgList = document.getElementById('msg-list');
+			var modal = document.getElementById('grade-modal');
+			var gradeForm = document.getElementById('grade-form');
+			var gradeStudent = document.getElementById('grade-student');
+			var gradeCourse = document.getElementById('grade-course');
+			var gradeScore = document.getElementById('grade-score');
+			var gradeNote = document.getElementById('grade-note');
+			var gradeMsg = document.getElementById('grade-msg');
+			var toastBox = document.getElementById('toast');
+			var toastTimer = null;
+
+			var data = null;
+
+			/* ---------- 小工具 ---------- */
+
+			function toast(text) {
+				toastBox.textContent = text;
+				toastBox.classList.add('show');
+				window.clearTimeout(toastTimer);
+				toastTimer = window.setTimeout(function () {
+					toastBox.classList.remove('show');
+				}, 2600);
+			}
+
+			function studentOf(sid) {
+				return data.students.filter(function (row) { return row.sid === sid; })[0];
+			}
+
+			function courseOf(courseId) {
+				return data.courses.filter(function (row) { return row.id === courseId; })[0];
+			}
+
+			function scoreOf(student, courseId) {
+				var value = (student.scores || {})[courseId];
+				return typeof value === 'number' && !isNaN(value) ? value : null;
+			}
+
+			function visibleStudents() {
+				var keyword = searchBox.value.trim().toLowerCase();
+				var mode = filterBox.value;
+				return data.students.filter(function (student) {
+					if (mode === 'ok' && student.status !== 'ok') return false;
+					if (mode === 'warn' && student.status !== 'warn') return false;
+					if (mode === 'scored' && DB.progressOf(student, data.courses).done === 0) return false;
+					if (keyword === '') return true;
+					return (student.sid + student.name + student.cls).toLowerCase().indexOf(keyword) !== -1;
+				});
+			}
+
+			/* ---------- 渲染 ---------- */
+
+			function renderStats() {
+				var values = [];
+				data.students.forEach(function (student) {
+					var average = DB.averageOf(student);
+					if (average !== null) values.push(average);
+				});
+
+				document.getElementById('stat-students').textContent = data.students.length;
+				document.getElementById('stat-students-hint').textContent = '演示名单 · 接数据库后就是全校人数';
+
+				document.getElementById('stat-courses').textContent = data.courses.length;
+				document.getElementById('stat-courses-hint').textContent = '共 ' + data.courses.reduce(function (total, course) { return total + course.credit; }, 0) + ' 学分';
+
+				var avgBox = document.getElementById('stat-avg');
+				if (values.length === 0) {
+					avgBox.textContent = '—';
+					document.getElementById('stat-avg-hint').textContent = '还没有录入成绩';
+				} else {
+					var sum = values.reduce(function (total, value) { return total + value; }, 0);
+					avgBox.textContent = (sum / values.length).toFixed(1);
+					document.getElementById('stat-avg-hint').textContent = '按学生平均分再平均';
+				}
+
+				var pending = data.messages.filter(function (message) { return !message.replied; });
+				document.getElementById('stat-unreplied').textContent = pending.length;
+				document.getElementById('stat-unreplied-hint').textContent = pending.length === 0
+					? '全都回完了，去喝口水'
+					: '最早一条：' + pending[0].time;
+			}
+
+			/* 名单每页 4 人，剩下的翻页 */
+			var PAGE_SIZE = 4;
+			var currentPage = 1;
+
+			/* 留言每页 4 条，翻页状态独立于名单 */
+			var msgPage = 1;
+
+			function avatarStyle(sid) {
+				var sum = 0;
+				for (var i = 0; i < sid.length; i++) sum += sid.charCodeAt(i);
+				return 'background: hsl(' + (sum % 360) + ', 46%, 44%);';
+			}
+
+			function renderPager(total, pages) {
+				var pager = document.getElementById('student-pager');
+				var dots = document.getElementById('page-dots');
+
+				pager.style.display = pages > 1 ? 'flex' : 'none';
+				document.getElementById('page-info').textContent = '第 ' + currentPage + ' / ' + pages + ' 页 · 共 ' + total + ' 人';
+				document.getElementById('page-prev').disabled = currentPage <= 1;
+				document.getElementById('page-next').disabled = currentPage >= pages;
+
+				dots.innerHTML = '';
+				for (var page = 1; page <= pages; page++) {
+					var button = document.createElement('button');
+					button.type = 'button';
+					button.className = 'pager-page' + (page === currentPage ? ' active' : '');
+					button.textContent = String(page);
+					button.setAttribute('data-page', String(page));
+					button.setAttribute('aria-label', '第 ' + page + ' 页');
+					dots.appendChild(button);
+				}
+			}
+
+			function renderTable() {
+				var rows = visibleStudents();
+				var pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+
+				if (currentPage > pages) currentPage = pages;
+				if (currentPage < 1) currentPage = 1;
+
+				var start = (currentPage - 1) * PAGE_SIZE;
+				var pageRows = rows.slice(start, start + PAGE_SIZE);
+
+				body.innerHTML = '';
+
+				pageRows.forEach(function (student) {
+					var average = DB.averageOf(student);
+					var progress = DB.progressOf(student, data.courses);
+					var percent = Math.round((progress.done / progress.total) * 100);
+
+					var scoreCell = average === null
+						? '<button type="button" class="score-chip empty" data-grade="' + student.sid + '">' +
+							'<i class="fas fa-plus"></i><span class="score-value">录 入</span></button>'
+						: '<button type="button" class="score-chip' + (average < 60 ? ' low' : '') + '" data-grade="' + student.sid + '">' +
+							'<span class="score-value">' + average + '</span><i class="fas fa-pencil-alt"></i></button>';
+
+					var tr = document.createElement('tr');
+					tr.innerHTML =
+						'<td><span class="cell-student">' +
+							'<span class="stu-avatar" style="' + avatarStyle(student.sid) + '">' + (student.name.charAt(0) || '奶') + '</span>' +
+							'<span class="stu-text"><strong>' + student.name + '</strong><em>' + student.sid + '</em></span>' +
+						'</span></td>' +
+						'<td>' + student.cls + '</td>' +
+						'<td>' + student.last + '</td>' +
+						'<td><span class="tag ' + (student.status === 'warn' ? 'warn' : 'ok') + '">' + (student.status === 'warn' ? '需 关 注' : '正 常') + '</span></td>' +
+						'<td class="cell-score">' + scoreCell +
+							'<span class="score-bar"><i style="width: ' + percent + '%"></i></span>' +
+							'<span class="score-progress">已录 ' + progress.done + ' / ' + progress.total + ' 门</span></td>' +
+						'<td><span class="row-actions">' +
+							'<button type="button" class="btn-mini" data-edit="' + student.sid + '"><i class="fas fa-pencil-alt"></i>编 辑</button>' +
+							'<button type="button" class="btn-mini danger" data-del="' + student.sid + '"><i class="fas fa-trash"></i>删 除</button>' +
+						'</span></td>';
+
+					body.appendChild(tr);
+				});
+
+				if (pageRows.length === 0) {
+					body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.55)">没有符合条件的学生</td></tr>';
+				}
+
+				countLabel.textContent = '筛选出 ' + rows.length + ' 人 / 共 ' + data.students.length + ' 人';
+				renderPager(rows.length, pages);
+			}
+
+			function renderMessages() {
+				msgList.innerHTML = '';
+
+				/* 留言翻页：一页 4 条，翻页状态用独立的 msgPage，和学生名单各翻各的、互不影响 */
+				var MSG_PAGE_SIZE = 4;
+				var pages = Math.max(1, Math.ceil(data.messages.length / MSG_PAGE_SIZE));
+
+				// 数据变少（比如删了留言）时，当前页可能越界，拉回最后一页
+				if (msgPage > pages) msgPage = pages;
+				if (msgPage < 1) msgPage = 1;
+
+				var start = (msgPage - 1) * MSG_PAGE_SIZE;
+				var pageItems = data.messages.slice(start, start + MSG_PAGE_SIZE);
+
+				pageItems.forEach(function (message) {
+					var li = document.createElement('li');
+					if (message.replied) li.className = 'replied';
+
+					li.innerHTML =
+						'<span class="time">' + message.time + '</span>' +
+						'<span class="who">' + message.who + (message.sid ? '（' + message.sid + '）' : '') + '</span>' +
+						'<p>' + message.text + '</p>' +
+						'<div class="msg-actions">' +
+							'<button type="button" class="link-btn" data-reply="' + message.id + '">' + (message.replied ? '恢 复 未 回 复' : '标 记 已 回 复') + '</button>' +
+							(message.replied ? '<span class="tag done">已 回 复</span>' : '') +
+						'</div>';
+
+					msgList.appendChild(li);
+				});
+
+				renderMsgPager(data.messages.length, pages);
+			}
+
+			function renderMsgPager(total, pages) {
+				var pager = document.getElementById('msg-pager');
+				var dots = document.getElementById('msg-page-dots');
+
+				pager.style.display = pages > 1 ? 'flex' : 'none';
+				document.getElementById('msg-page-info').textContent =
+					'第 ' + msgPage + ' / ' + pages + ' 页 · 共 ' + total + ' 条';
+				document.getElementById('msg-page-prev').disabled = msgPage <= 1;
+				document.getElementById('msg-page-next').disabled = msgPage >= pages;
+
+				dots.innerHTML = '';
+				for (var page = 1; page <= pages; page++) {
+					var button = document.createElement('button');
+					button.type = 'button';
+					button.className = 'pager-page' + (page === msgPage ? ' active' : '');
+					button.textContent = String(page);
+					button.setAttribute('data-msg-page', String(page));
+					button.setAttribute('aria-label', '留言第 ' + page + ' 页');
+					dots.appendChild(button);
+				}
+			}
+
+			function renderAll() {
+				renderStats();
+				renderTable();
+				renderMessages();
+			}
+
+			/* ---------- 导出成绩表 ---------- */
+
+			function exportCsv() {
+				var rows = visibleStudents();
+				if (rows.length === 0) {
+					toast('当前筛选下没有可导出的学生');
+					return;
+				}
+
+				var header = ['学号', '姓名', '班级', '最近出勤', '状态']
+					.concat(data.courses.map(function (course) { return course.name; }))
+					.concat(['平均分']);
+
+				var lines = [header.join(',')];
+
+				rows.forEach(function (student) {
+					var average = DB.averageOf(student);
+					var line = [student.sid, student.name, student.cls, student.last, student.status === 'warn' ? '需关注' : '正常']
+						.concat(data.courses.map(function (course) {
+							var value = scoreOf(student, course.id);
+							return value === null ? '' : value;
+						}))
+						.concat([average === null ? '' : average]);
+
+					lines.push(line.map(function (cell) {
+						var text = String(cell);
+						return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+					}).join(','));
+				});
+
+				// 带 BOM，Excel 打开中文不乱码
+				var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+				var url = URL.createObjectURL(blob);
+				var stamp = new Date().toISOString().slice(0, 10);
+
+				var link = document.createElement('a');
+				link.href = url;
+				link.download = '成绩表_' + stamp + '.csv';
+				document.body.appendChild(link);
+				link.click();
+				document.body.removeChild(link);
+				window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+
+				toast('已导出 ' + rows.length + ' 名学生 × ' + data.courses.length + ' 门课');
+			}
+
+			/* ---------- 录入成绩弹窗 ---------- */
+
+			function fillStudents(selectedSid) {
+				gradeStudent.innerHTML = '';
+				data.students.forEach(function (student) {
+					var option = document.createElement('option');
+					option.value = student.sid;
+					option.textContent = student.sid + ' · ' + student.name + ' · ' + student.cls;
+					if (student.sid === selectedSid) option.selected = true;
+					gradeStudent.appendChild(option);
+				});
+			}
+
+			function fillCourses(selectedCourseId) {
+				gradeCourse.innerHTML = '';
+				data.courses.forEach(function (course) {
+					var option = document.createElement('option');
+					option.value = course.id;
+					option.textContent = course.name + '（' + course.teacher + '）';
+					if (course.id === selectedCourseId) option.selected = true;
+					gradeCourse.appendChild(option);
+				});
+			}
+
+			function firstOpenCourse(student) {
+				return data.courses.filter(function (course) { return scoreOf(student, course.id) === null; })[0] || data.courses[0];
+			}
+
+			function syncGradeForm() {
+				var student = studentOf(gradeStudent.value);
+				if (!student) return;
+				var value = scoreOf(student, gradeCourse.value);
+				gradeScore.value = value === null ? '' : String(value);
+				gradeNote.value = data.notes[student.sid + ':' + gradeCourse.value] || '';
+				gradeMsg.textContent = '';
+			}
+
+			function openGrade(sid) {
+				var student = sid ? studentOf(sid) : data.students[0];
+				fillStudents(student.sid);
+				fillCourses(firstOpenCourse(student).id);
+				syncGradeForm();
+				modal.classList.add('open');
+				modal.setAttribute('aria-hidden', 'false');
+				gradeScore.focus();
+			}
+
+			function closeGrade() {
+				modal.classList.remove('open');
+				modal.setAttribute('aria-hidden', 'true');
+			}
+
+			/* ---------- 事件 ---------- */
+
+			searchBox.addEventListener('input', function () { currentPage = 1; renderTable(); });
+			filterBox.addEventListener('change', function () { currentPage = 1; renderTable(); });
+			document.getElementById('page-prev').addEventListener('click', function () { currentPage -= 1; renderTable(); });
+			document.getElementById('page-next').addEventListener('click', function () { currentPage += 1; renderTable(); });
+			document.getElementById('page-dots').addEventListener('click', function (event) {
+				var button = event.target.closest('[data-page]');
+				if (!button) return;
+				currentPage = Number(button.getAttribute('data-page'));
+				renderTable();
+			});
+
+			/* 留言翻页：三处的事件学生名单也各有一份，逻辑完全同构，
+			   只是 id 前缀（msg-）和重绘函数（renderMessages）不同 */
+			document.getElementById('msg-page-prev').addEventListener('click', function () { msgPage -= 1; renderMessages(); });
+			document.getElementById('msg-page-next').addEventListener('click', function () { msgPage += 1; renderMessages(); });
+			document.getElementById('msg-page-dots').addEventListener('click', function (event) {
+				var button = event.target.closest('[data-msg-page]');
+				if (!button) return;
+				msgPage = Number(button.getAttribute('data-msg-page'));
+				renderMessages();
+			});
+			document.getElementById('open-grade').addEventListener('click', function () { openGrade(); });
+			document.getElementById('export-csv').addEventListener('click', exportCsv);
+
+			gradeStudent.addEventListener('change', function () {
+				var student = studentOf(gradeStudent.value);
+				fillCourses(firstOpenCourse(student).id);
+				syncGradeForm();
+			});
+			gradeCourse.addEventListener('change', syncGradeForm);
+
+			body.addEventListener('click', function (event) {
+				var button = event.target.closest('[data-grade]');
+				if (!button) return;
+				openGrade(button.getAttribute('data-grade'));
+			});
+
+			msgList.addEventListener('click', function (event) {
+				var button = event.target.closest('[data-reply]');
+				if (!button) return;
+
+				DB.toggleReply(button.getAttribute('data-reply')).then(function (next) {
+					data = next;
+					renderMessages();
+					renderStats();
+					toast('留言状态已更新');
+				});
+			});
+
+			modal.addEventListener('click', function (event) {
+				if (event.target.closest('[data-close]')) closeGrade();
+			});
+
+			document.addEventListener('keydown', function (event) {
+				if (event.key === 'Escape' && modal.classList.contains('open')) closeGrade();
+			});
+
+			gradeForm.addEventListener('submit', function (event) {
+				event.preventDefault();
+
+				var student = studentOf(gradeStudent.value);
+				var course = courseOf(gradeCourse.value);
+				if (!student || !course) return;
+
+				var raw = gradeScore.value.trim();
+				var value = null;
+
+				if (raw !== '') {
+					value = Number(raw);
+					if (!isFinite(value) || value < 0 || value > 100) {
+						gradeMsg.textContent = '成绩要是 0 – 100 之间的数字';
+						return;
+					}
+					value = Math.round(value * 10) / 10;
+				}
+
+				DB.saveScore(student.sid, course.id, value, gradeNote.value.trim()).then(function (next) {
+					data = next;
+					renderAll();
+					closeGrade();
+					toast(value === null
+						? '已清空：' + student.name + ' 的' + course.name
+						: '已保存：' + student.name + ' · ' + course.name + ' ' + value + ' 分');
+				});
+			});
+
+			/* ---------- 学生信息：增删改 ---------- */
+
+			var studentModal = document.getElementById('student-modal');
+			var studentForm = document.getElementById('student-form');
+			var stSid = document.getElementById('st-sid');
+			var stName = document.getElementById('st-name');
+			var stCls = document.getElementById('st-cls');
+			var stStatus = document.getElementById('st-status');
+			var stLast = document.getElementById('st-last');
+			var stMsg = document.getElementById('st-msg');
+			var stTitle = document.getElementById('student-modal-title');
+			var editingSid = null;
+
+			function openStudentForm(sid) {
+				editingSid = sid || null;
+				stMsg.textContent = '';
+
+				if (editingSid) {
+					var student = studentOf(editingSid);
+					stTitle.textContent = '编 辑 学 生';
+					stSid.value = student.sid;
+					stSid.readOnly = true;
+					stName.value = student.name;
+					stCls.value = student.cls;
+					stStatus.value = student.status;
+					stLast.value = student.last;
+				} else {
+					stTitle.textContent = '新 增 学 生';
+					stSid.value = '';
+					stSid.readOnly = false;
+					stName.value = '';
+					stCls.value = '';
+					stStatus.value = 'ok';
+					stLast.value = '';
+				}
+
+				studentModal.classList.add('open');
+				studentModal.setAttribute('aria-hidden', 'false');
+				(editingSid ? stName : stSid).focus();
+			}
+
+			function closeStudentForm() {
+				studentModal.classList.remove('open');
+				studentModal.setAttribute('aria-hidden', 'true');
+			}
+
+			document.getElementById('add-student').addEventListener('click', function () { openStudentForm(); });
+
+			body.addEventListener('click', function (event) {
+				var editButton = event.target.closest('[data-edit]');
+				if (editButton) {
+					openStudentForm(editButton.getAttribute('data-edit'));
+					return;
+				}
+
+				var delButton = event.target.closest('[data-del]');
+				if (delButton) {
+					var sid = delButton.getAttribute('data-del');
+					var target = studentOf(sid);
+					if (!target) return;
+					if (!window.confirm('确定删除 ' + target.name + '（' + sid + '）吗？该生的成绩与备注也会一起删除。')) return;
+
+					DB.removeStudent(sid).then(function (next) {
+						data = next;
+						renderAll();
+						toast('已删除：' + target.name);
+					});
+				}
+			});
+
+			studentModal.addEventListener('click', function (event) {
+				if (event.target.closest('[data-close]')) closeStudentForm();
+			});
+
+			document.addEventListener('keydown', function (event) {
+				if (event.key === 'Escape' && studentModal.classList.contains('open')) closeStudentForm();
+			});
+
+			studentForm.addEventListener('submit', function (event) {
+				event.preventDefault();
+
+				var sid = stSid.value.trim();
+				var name = stName.value.trim();
+				var cls = stCls.value.trim();
+
+				if (!/^\d{8,12}$/.test(sid)) {
+					stMsg.textContent = '学号要是 8 – 12 位数字';
+					return;
+				}
+				if (name === '') {
+					stMsg.textContent = '姓名不能为空';
+					return;
+				}
+				if (cls === '') {
+					stMsg.textContent = '班级不能为空';
+					return;
+				}
+
+				var record = {
+					sid: sid,
+					name: name,
+					cls: cls,
+					status: stStatus.value,
+					last: stLast.value.trim() || '—'
+				};
+
+				function finish(next) {
+					data = next;
+					renderAll();
+					closeStudentForm();
+					toast(editingSid ? '已保存：' + name : '已新增：' + name + '（' + sid + '）');
+				}
+
+				if (editingSid) {
+					DB.updateStudent(editingSid, record).then(finish);
+				} else {
+					DB.addStudent(record).then(finish, function (error) {
+						stMsg.textContent = (error && error.message === 'DUPLICATE')
+							? '这个学号已经存在了'
+							: '保存失败，稍后再试';
+					});
+				}
+			});
+
+			[].forEach.call(document.querySelectorAll('a[data-exit]'), function (link) {
+				link.addEventListener('click', function (event) {
+					if (!window.confirm('确定要退出教师管理端吗？')) event.preventDefault();
+				});
+			});
+
+			// 侧边栏里的跳转用 button（模板 main.js 会把 #sidebar 里的 <a> href 当选择器解析并抛错）
+			[].forEach.call(document.querySelectorAll('[data-go]'), function (button) {
+				button.addEventListener('click', function () {
+					// 用户取消时也要告诉登录守卫 —— 否则守卫会清掉身份，
+					// 而用户其实选择留在页面上（「取消」却退出登录是 bug）
+					if (button.hasAttribute('data-exit') && !window.confirm('确定要退出教师管理端吗？')) {
+						if (window.NailongAuth) window.NailongAuth.markExitCanceled();
+						return;
+					}
+					window.location.href = button.getAttribute('data-go');
+
+					/* 告诉守卫「这次跳转我负责了」：守卫也会处理 data-exit，两边都设 location.href 会互相覆盖、谁都不跳。
+					   标记后守卫只清身份，不再跳转。 */
+					if (window.NailongAuth) window.NailongAuth.markExitHandled();
+				});
+			});
+			window.addEventListener('storage', function (event) {
+				if (event.key !== DB.CONFIG.storeKey) return;
+				DB.load().then(function (next) {
+					data = next;
+					renderAll();
+				});
+			});
+
+			/* ---------- 启动 ---------- */
+			DB.load().then(function (initial) {
+				data = initial;
+				renderAll();
+			});
+		})();
+		</script>
+
+</body>
+</html>
